@@ -25,15 +25,17 @@ if [ "${SKIP_XCFRAMEWORK:-0}" != "1" ] && [ "$(uname -s)" != "Darwin" ]; then
   exit 1
 fi
 
-# `nix develop` exports SDKROOT pointing at Nix's macOS SDK and puts xcbuild's
-# xcrun (which knows no iOS/watchOS SDKs) on PATH. cc-rs build scripts such as
-# ring call `xcrun --show-sdk-path --sdk iphoneos`, so prefer the real Xcode
-# toolchain for Apple-target builds.
+# `nix develop` puts xcbuild's xcrun (which knows no iOS/watchOS SDKs) on PATH.
+# cc-rs build scripts such as ring call `xcrun --show-sdk-path --sdk iphoneos`,
+# so prefer the real Xcode toolchain for Apple-target builds. The mobile
+# devShell also unsets DEVELOPER_DIR/SDKROOT (the apple-sdk setup hook points
+# them at the Nix macOS-only SDK); per-target SDKROOT/CC_* below cover the case
+# where this script runs outside that shell.
 is_darwin=0
 if [ "$(uname -s)" = "Darwin" ]; then
   is_darwin=1
   export PATH="/usr/bin:$PATH"
-  unset SDKROOT NIX_CFLAGS_COMPILE NIX_LDFLAGS
+  unset NIX_CFLAGS_COMPILE NIX_LDFLAGS
 fi
 
 ios_targets=(aarch64-apple-ios aarch64-apple-ios-sim)

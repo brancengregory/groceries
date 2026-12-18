@@ -169,6 +169,13 @@
                 ${lib.concatMapStringsSep " " (target: "--target ${target}") mobileRustTargets}
               touch "$RUSTUP_HOME/.demo-mobile-ready-v2"
             fi
+
+            ${lib.optionalString isDarwin ''
+              # nixpkgs' apple-sdk setup hook points DEVELOPER_DIR and SDKROOT at
+              # the Nix macOS-only SDK. Xcode's xcodebuild/xcrun need the real
+              # developer dir to find the iOS/watchOS SDKs, so drop them here.
+              unset DEVELOPER_DIR SDKROOT
+            ''}
           '';
         };
 
