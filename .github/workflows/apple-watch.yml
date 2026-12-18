@@ -74,6 +74,20 @@ jobs:
       # xcodegen, rustup/cargo (with the Apple targets), Gradle and JDK are all
       # on PATH and RUSTUP_HOME/CARGO_HOME point at the project-local dirs. The
       # shellHook installs the toolchain/targets on first entry (cache miss).
+      - name: Xcode diagnostics
+        shell: bash
+        run: |
+          set +e
+          echo "xcode-select -p: $(xcode-select -p 2>&1)"
+          echo "xcodebuild: $(xcodebuild -version 2>&1 | tr '\n' ' ')"
+          ls -d /Applications/Xcode* 2>/dev/null
+          for sdk in iphoneos iphonesimulator watchos watchsimulator; do
+            printf -- '--- %s: ' "$sdk"
+            /usr/bin/xcrun --sdk "$sdk" --show-sdk-path 2>&1
+            echo "rc=$?"
+          done
+          nix develop .#mobile --command bash -lc 'set +e; echo "in nix shell: SDKROOT=${SDKROOT:-unset} DEVELOPER_DIR=${DEVELOPER_DIR:-unset}"; echo "xcode-select: $(xcode-select -p 2>&1)"; /usr/bin/xcrun --sdk iphoneos --show-sdk-path 2>&1; echo "rc=$?"'
+
       - name: Build Rust FFI, generate Xcode project, build watchOS + iOS + intents
         shell: bash
         run: |

@@ -64,10 +64,23 @@ for target in "${ios_targets[@]}" "${watch_targets[@]}"; do
   # (ring) do not resolve the Nix macOS toolchain while cross-compiling.
   target_env=()
   if [ "$is_darwin" -eq 1 ]; then
+    if ! sdk_path="$(/usr/bin/xcrun --sdk "$sdk" --show-sdk-path 2>&1)"; then
+      echo "error: xcrun --sdk $sdk --show-sdk-path failed (xcode-select -p: $(xcode-select -p 2>&1)): $sdk_path" >&2
+      exit 1
+    fi
+    if ! clang_path="$(/usr/bin/xcrun --sdk "$sdk" --find clang 2>&1)"; then
+      echo "error: xcrun --sdk $sdk --find clang failed: $clang_path" >&2
+      exit 1
+    fi
+    if ! clangxx_path="$(/usr/bin/xcrun --sdk "$sdk" --find clang++ 2>&1)"; then
+      echo "error: xcrun --sdk $sdk --find clang++ failed: $clangxx_path" >&2
+      exit 1
+    fi
+    echo "$target: SDK=$sdk_path CC=$clang_path"
     target_env=(
-      SDKROOT="$(/usr/bin/xcrun --sdk "$sdk" --show-sdk-path)"
-      "CC_${target//-/_}=$(/usr/bin/xcrun --sdk "$sdk" --find clang)"
-      "CXX_${target//-/_}=$(/usr/bin/xcrun --sdk "$sdk" --find clang++)"
+      SDKROOT="$sdk_path"
+      "CC_${target//-/_}=$clang_path"
+      "CXX_${target//-/_}=$clangxx_path"
     )
   fi
   # Preserve RUSTUP_HOME/CARGO_HOME so the project-local mobile toolchain is used.
