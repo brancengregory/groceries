@@ -1,0 +1,35 @@
+[workspace]
+members = ["domain", "ports", "adapters", "ffi", "desktop", "cli"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+adapters = { path = "adapters" }
+async-trait = "0.1"
+clap = { version = "4.6.10", features = ["derive"] }
+domain = { path = "domain" }
+futures-util = "0.3"
+iroh = "1.7.0"
+loro = "1.21.1"
+ports = { path = "ports" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+tokio = { version = "1.54", features = ["io-util", "macros", "net", "rt", "rt-multi-thread", "sync", "time"] }
+uniffi = "=0.32.0"
+uuid = { version = "1.29", features = ["v4"] }
+gpui = { package = "gpui-ce", version = "0.3.0" }
+gpui_platform = { package = "gpui_ce_platform", version = "0.3.0", default-features = false, features = ["font-kit", "x11", "wayland"] }
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"

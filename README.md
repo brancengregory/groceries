@@ -1,0 +1,133 @@
+# groceries
+
+A local-first, peer-to-peer CRDT grocery list with a hexagonal Rust workspace,
+a GPUI desktop client, a Compose Multiplatform mobile client, a UniFFI
+boundary, and a headless CLI peer.
+
+## Layout
+
+```text
+.
+├── Cargo.toml                 # workspace: domain, ports, adapters, ffi, desktop, cli
+├── domain/                    # pure types: GroceryItem, GroceryCommand, DomainError
+├── ports/                     # traits: GroceryStore, PeerSyncSession, SyncSessionFactory, P2PTransport
+├── adapters/
+│   └── src/
+│       ├── lib.rs
+│       ├── loro.rs            # LoroMovableList + LoroMap store, snapshots, version-vector deltas
+│       └── iroh.rs            # iroh QUIC P2P transport with shareable host/join tickets
+├── ffi/                       # UniFFI facade over the ports (GroceryApp, StoreListener)
+├── desktop/                   # GPUI desktop client
+├── cli/                       # Headless / persistent-snapshot peer
+├── mobile/
+│   ├── bindings/              # inherited OxiKT UniFFI binding module
+│   ├── shared/                # KMP + Compose Multiplatform UI + GroceryViewModel
+│   ├── android/               # thin Android shell
+│   └── ios/                   # thin iOS shell, WatchApp/ and Intents/ stubs
+├── scripts/                   # inherited UniFFI build scripts (leave untouched)
+├── flake.nix / flake.lock     # inherited devShells (leave untouched)
+└── HANDOFF.md                 # handoff work plan
+```
+
+## Architecture
+
+- `domain` has no dependencies. It owns `GroceryItem`, `GroceryCommand`, and
+  `DomainError`. `GroceryCommand::Add` carries a caller-generated id so the
+  domain stays deterministic; ids are generated at the FFI/application edge.
+- `ports` depends only on `domain` and `async-trait`. It owns `GroceryStore`,
+  `PeerSyncSession`, `P2PTransport`, and `SyncSessionFactory`. CRDT snapshots,
+  deltas, version vectors, tickets, and frames are opaque newtypes, so no Loro
+  or iroh type crosses the boundary.
+- `adapters/src/loro.rs` implements `LoroGroceryStore` with a
+  `LoroMovableList` for deterministic ordering and a `LoroMap` for item fields,
+  plus atomic snapshot files and version-vector delta export/import.
+- `adapters/src/iroh.rs` implements `IrohTransport` and
+  `IrohTransportFactory` with length-prefixed binary frames over a
+  bidirectional QUIC stream. Tickets carry a `groceries-ticket-v1:` prefix.
+  `IrohTransport::local()` is an offline loopback mode for tests.
+- `ffi` exposes the thread-safe `GroceryApp` controller, `GroceryItemRecord`,
+  the `StoreListener` callback interface, and `GroceryError` over UniFFI. It
+  exchanges full deltas on connect and incremental deltas on local changes, and
+  notifies listeners for both local and remote edits.
+- `desktop` is a GPUI client with add/toggle/reorder/remove controls and a
+  Host/Join ticket bar, subscribing to `StoreListener` updates.
+- `cli` (`groceries`) provides `host`, `join <ticket>`, one-shot
+  `add`/`toggle`/`move`/`remove`/`list`, and a mobile-friendly `serve` web UI
+  (`groceries serve --bind 0.0.0.0 --port 8899`) backed by a persistent Loro
+  snapshot (`--data-file`, or `GROCERIES_SNAPSHOT`).
+- `mobile/shared` provides `GroceryViewModel` (`StateFlow<List<GroceryItemRecord>>`)
+  and the shared Compose Multiplatform UI wired to `GroceryApp` and
+  `StoreListener`.
+
+## Design system
+
+Groceries mirrors the shared `design-system` tokens (`tokens.css` is the source
+of truth) with green as the app primary:
+
+- `desktop/src/theme.rs` — GPUI dark/light palettes, sharp radii, tight
+  spacing, subtle shadows, focus ring, motion easing, and bundled League
+  Spartan / IBM Plex Sans fonts under `desktop/assets/fonts/`.
+- `mobile/shared/src/commonMain/kotlin/ui/GroceriesTheme.kt` and
+  `PlatformFonts*.kt` — Compose dark/light palette, system + manual theme
+  override, and bundled fonts in `mobile/shared/src/androidMain/res/font/`.
+- `mobile/ios/App/Theme.swift` — SwiftUI color/font mirror; fonts are bundled
+  under `mobile/ios/Resources/Fonts/` and registered in `Info.plist`.
+- `cli/static/design-system/` + `cli/static/app.css` — web UI links the copied
+  `tokens.css`, served bundled woff2 fonts, and layers green primary/tints on
+  top with the same radii, spacing, motion, and focus tokens.
+
+## Android AppFunctions
+
+The native Android app exposes the shared list to Android's intelligence system
+through AppFunctions (`androidx.appfunctions` + KSP), targeting Android 16+
+(API 36+):
+
+- `addGroceryItems(items)` adds item names to the shared list.
+- `listGroceries()` returns the current list and checked state.
+- `checkOffGroceryItem(itemName)` checks off an existing item by name.
+
+Generated KSP assets `assets/groceries_app_functions.xml` and
+`assets/app_functions_schema.xsd` are packaged in the debug APK. On a supported
+device:
+
+```console
+adb install -r mobile/android/build/outputs/apk/debug/android-debug.apk
+adb shell cmd app_function list-app-functions --package com.example.demokit
+adb shell "cmd app_function execute-app-function \
+  --package com.example.demokit \
+  --function 'com.example.demokit.android.BaseGroceriesAppFunctionService#addGroceryItems' \
+  --parameters '{\"items\":[\"milk\"]}'"
+```
+
+Testing with Gemini additionally requires the Connected Apps Platform developer
+preview and a Play app bundle on a testing track; the open-source AppFunctions
+testing agent can be used locally without Play.
+
+## Inherited shell notes
+
+- `flake.nix`, `flake.lock`, `scripts/build-ffi.sh`, and
+  `scripts/build-ios-ffi.sh` are inherited verbatim and must not be edited for
+  application work. The FFI library name (`demo_ffi`), Swift module names
+  (`DemoFFI` / `DemoFFIFFI`), and mobile package (`com.example.demokit`) are
+  kept matching those scripts. Display names and user-facing copy say
+  **groceries**.
+- Enter the inherited toolchain with `nix develop` (desktop/tests) or
+  `nix develop .#mobile` (Kotlin/Android/Gradle). `cargo` is not on the bare
+  host PATH.
+
+## Verification
+
+```console
+$ nix develop
+$ CARGO_BUILD_JOBS=-1 cargo test --workspace -- --test-threads=1
+$ CARGO_BUILD_JOBS=-1 cargo build -p desktop
+$ SKIP_KOTLIN=1 ./scripts/build-ffi.sh
+
+$ nix develop .#mobile
+$ cd mobile
+$ ./gradlew --no-daemon :bindings:buildBindings
+$ ./gradlew --no-daemon :bindings:testAndroidHostTest :android:assembleDebug
+```
+
+Desktop window opening and iOS compilation/XCFramework generation require a
+graphical session and macOS with Xcode respectively.
