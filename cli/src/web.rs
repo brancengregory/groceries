@@ -73,10 +73,7 @@ pub async fn serve(
         .route("/static/design-system/tokens.css", get(design_tokens_css))
         .route("/static/app.css", get(app_css))
         .route("/static/design-system/fonts/{*file}", get(design_font))
-        .layer(middleware::from_fn_with_state(
-            state.clone(),
-            require_auth,
-        ))
+        .layer(middleware::from_fn_with_state(state.clone(), require_auth))
         .with_state(state);
 
     let address = format!("{bind}:{port}");
@@ -120,9 +117,7 @@ fn is_authenticated(state: &AppState, headers: &HeaderMap) -> bool {
 }
 
 fn session_cookie_header(token: &str) -> String {
-    format!(
-        "groceries_session={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000"
-    )
+    format!("groceries_session={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000")
 }
 
 fn redirect_with_cookie(location: &str, cookie: &str) -> Response {
@@ -331,9 +326,7 @@ const FONTS: &[(&str, &[u8])] = &[
     ),
     (
         "ibm-plex-sans/ibm-plex-sans-latin-ext.woff2",
-        include_bytes!(
-            "../static/design-system/fonts/ibm-plex-sans/ibm-plex-sans-latin-ext.woff2"
-        ),
+        include_bytes!("../static/design-system/fonts/ibm-plex-sans/ibm-plex-sans-latin-ext.woff2"),
     ),
 ];
 
@@ -344,10 +337,7 @@ fn css_response(css: &'static str) -> Response {
         header::CONTENT_TYPE,
         HeaderValue::from_static("text/css; charset=utf-8"),
     );
-    headers.insert(
-        header::CACHE_CONTROL,
-        HeaderValue::from_static("no-cache"),
-    );
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
     response
 }
 
@@ -364,10 +354,7 @@ async fn design_font(Path(file): Path<String>) -> Response {
         Some((_, bytes)) => {
             let mut response = (*bytes).into_response();
             let headers = response.headers_mut();
-            headers.insert(
-                header::CONTENT_TYPE,
-                HeaderValue::from_static("font/woff2"),
-            );
+            headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("font/woff2"));
             headers.insert(
                 header::CACHE_CONTROL,
                 HeaderValue::from_static("public, max-age=31536000, immutable"),

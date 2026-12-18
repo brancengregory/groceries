@@ -15,8 +15,8 @@ use ports::{
     SyncSessionFactory, Ticket, TransportError, VersionVector,
 };
 use serde::{Deserialize, Serialize};
-use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use tokio::sync::Notify;
+use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex
@@ -239,7 +239,10 @@ impl GroceryStore for MemoryStore {
                     if !state.items.iter().any(|item| item.id == id) {
                         return Err(StoreError::Domain(DomainError::ItemNotFound(id)));
                     }
-                    WireOpKind::Move { item_id: id, to_index }
+                    WireOpKind::Move {
+                        item_id: id,
+                        to_index,
+                    }
                 }
                 GroceryCommand::Remove { id } => {
                     if !state.items.iter().any(|item| item.id == id) {
@@ -484,8 +487,7 @@ impl LoopbackTransport {
         }
         let (host_tx, guest_rx) = mpsc::unbounded_channel();
         let (guest_tx, host_rx) = mpsc::unbounded_channel();
-        let host_session: Arc<dyn PeerSyncSession> =
-            Arc::new(MemorySession::new(host_tx, host_rx));
+        let host_session: Arc<dyn PeerSyncSession> = Arc::new(MemorySession::new(host_tx, host_rx));
         let guest_session: Arc<dyn PeerSyncSession> =
             Arc::new(MemorySession::new(guest_tx, guest_rx));
         Some(

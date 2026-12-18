@@ -121,9 +121,7 @@ pub fn parse_invite_code(code: String) -> Result<SharedListProfile, GroceryError
 
 /// Opens a local-only grocery app backed by the persistent local store.
 #[uniffi::export]
-pub fn open_local_grocery_app(
-    snapshot: Option<Vec<u8>>,
-) -> Result<Arc<GroceryApp>, GroceryError> {
+pub fn open_local_grocery_app(snapshot: Option<Vec<u8>>) -> Result<Arc<GroceryApp>, GroceryError> {
     open_local_with_parts(
         snapshot,
         adapters::new_grocery_store(),

@@ -17,8 +17,8 @@ use loro::{
     VersionVector,
 };
 use ports::{
-    ChangeListener, CrdtDelta, CrdtSnapshot, DeltaBatch, GroceryStore, StoreError,
-    SubscriptionId, VersionVector as PortVersionVector,
+    ChangeListener, CrdtDelta, CrdtSnapshot, DeltaBatch, GroceryStore, StoreError, SubscriptionId,
+    VersionVector as PortVersionVector,
 };
 
 const ORDER_KEY: &str = "item_ids";
@@ -39,7 +39,9 @@ pub struct LoroGroceryStore {
 
 impl std::fmt::Debug for LoroGroceryStore {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.debug_struct("LoroGroceryStore").finish_non_exhaustive()
+        formatter
+            .debug_struct("LoroGroceryStore")
+            .finish_non_exhaustive()
     }
 }
 
@@ -98,7 +100,10 @@ impl LoroGroceryStore {
     pub fn load_from_path(path: impl AsRef<Path>) -> Result<Self, StoreError> {
         let path = path.as_ref();
         let bytes = std::fs::read(path).map_err(|error| {
-            StoreError::Backend(format!("failed to read snapshot {}: {error}", path.display()))
+            StoreError::Backend(format!(
+                "failed to read snapshot {}: {error}",
+                path.display()
+            ))
         })?;
         let store = Self::new();
         store.import_snapshot(&CrdtSnapshot::new(bytes))?;
@@ -124,15 +129,15 @@ impl GroceryStore for LoroGroceryStore {
                 let guard = self.lock()?;
                 let list = guard.doc.get_movable_list(ORDER_KEY);
                 let fields = guard.doc.get_map(FIELDS_KEY);
-                if find_item_position(&list, &item.id).is_some()
-                    || fields.get(&item.id).is_some()
-                {
+                if find_item_position(&list, &item.id).is_some() || fields.get(&item.id).is_some() {
                     return Err(StoreError::Domain(DomainError::DuplicateItem(item.id)));
                 }
                 list.push(item.id.clone()).map_err(backend)?;
                 let item_fields = fields.ensure_mergeable_map(&item.id).map_err(backend)?;
                 item_fields.insert(NAME_KEY, item.name).map_err(backend)?;
-                item_fields.insert(CHECKED_KEY, item.checked).map_err(backend)?;
+                item_fields
+                    .insert(CHECKED_KEY, item.checked)
+                    .map_err(backend)?;
                 guard.doc.commit();
                 Self::clone_listeners(&guard)
             }
@@ -143,17 +148,13 @@ impl GroceryStore for LoroGroceryStore {
                     return Err(StoreError::Domain(DomainError::ItemNotFound(id)));
                 }
                 let fields = guard.doc.get_map(FIELDS_KEY);
-                let item_fields =
-                    item_fields_map(&fields, &id).ok_or_else(|| {
-                        StoreError::Domain(DomainError::ItemNotFound(id.clone()))
-                    })?;
+                let item_fields = item_fields_map(&fields, &id)
+                    .ok_or_else(|| StoreError::Domain(DomainError::ItemNotFound(id.clone())))?;
                 let checked = match item_fields.get(CHECKED_KEY) {
                     Some(ValueOrContainer::Value(LoroValue::Bool(value))) => value,
                     _ => false,
                 };
-                item_fields
-                    .insert(CHECKED_KEY, !checked)
-                    .map_err(backend)?;
+                item_fields.insert(CHECKED_KEY, !checked).map_err(backend)?;
                 guard.doc.commit();
                 Self::clone_listeners(&guard)
             }
@@ -265,10 +266,7 @@ impl GroceryStore for LoroGroceryStore {
         Ok(())
     }
 
-    fn export_delta(
-        &self,
-        since: Option<&PortVersionVector>,
-    ) -> Result<DeltaBatch, StoreError> {
+    fn export_delta(&self, since: Option<&PortVersionVector>) -> Result<DeltaBatch, StoreError> {
         let guard = self.lock()?;
         let mode = match since {
             Some(since) => {
@@ -337,9 +335,9 @@ fn backend(error: impl fmt::Display) -> StoreError {
 }
 
 fn find_item_position(list: &LoroMovableList, id: &str) -> Option<usize> {
-    list.to_vec().iter().position(|value| {
-        matches!(value, LoroValue::String(stored) if stored.as_ref() == id)
-    })
+    list.to_vec()
+        .iter()
+        .position(|value| matches!(value, LoroValue::String(stored) if stored.as_ref() == id))
 }
 
 fn item_fields_map(fields: &LoroMap, id: &str) -> Option<LoroMap> {
@@ -552,9 +550,7 @@ mod tests {
         assert_eq!(b.list_items().expect("b list").len(), 1);
 
         add(&a, "bread", "Bread");
-        let second = a
-            .export_delta(Some(&first.version))
-            .expect("second export");
+        let second = a.export_delta(Some(&first.version)).expect("second export");
         assert_ne!(second.version, first.version);
         assert!(!second.delta.as_bytes().is_empty());
         let after_second = b.import_delta(&second.delta).expect("second import");
@@ -564,9 +560,7 @@ mod tests {
         assert_eq!(items[0].id, "milk");
         assert_eq!(items[1].id, "bread");
 
-        let exported_again = a
-            .export_delta(Some(&first.version))
-            .expect("repeat export");
+        let exported_again = a.export_delta(Some(&first.version)).expect("repeat export");
         assert_eq!(exported_again.version, second.version);
         assert!(!exported_again.delta.as_bytes().is_empty());
     }
@@ -609,8 +603,8 @@ mod tests {
 
         let corrupt_path = directory.path().join("corrupt.loro");
         std::fs::write(&corrupt_path, b"not a loro snapshot").expect("write corrupt");
-        let corrupt = LoroGroceryStore::load_from_path(&corrupt_path)
-            .expect_err("corrupt file should fail");
+        let corrupt =
+            LoroGroceryStore::load_from_path(&corrupt_path).expect_err("corrupt file should fail");
         assert!(matches!(corrupt, StoreError::Decoding(_)));
     }
 
@@ -766,7 +760,10 @@ mod tests {
         move_item(&store, "milk", 1);
         let items = store.list_items().expect("list");
         assert_eq!(
-            items.iter().map(|item| item.id.as_str()).collect::<Vec<_>>(),
+            items
+                .iter()
+                .map(|item| item.id.as_str())
+                .collect::<Vec<_>>(),
             vec!["bread", "milk"]
         );
         assert_eq!(items[0].order, 0);

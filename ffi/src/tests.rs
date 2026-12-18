@@ -106,7 +106,10 @@ fn add_toggle_move_remove_and_ordering() {
 
     let items = app.list_items().expect("list");
     assert_eq!(names(&items), vec!["Milk", "Eggs", "Bread"]);
-    assert_eq!(items.iter().map(|item| item.order).collect::<Vec<_>>(), vec![0, 1, 2]);
+    assert_eq!(
+        items.iter().map(|item| item.order).collect::<Vec<_>>(),
+        vec![0, 1, 2]
+    );
     assert!(items.iter().all(|item| !item.checked));
     let milk_id = id_of(&app, "Milk");
     let bread_id = id_of(&app, "Bread");
@@ -119,12 +122,18 @@ fn add_toggle_move_remove_and_ordering() {
     app.move_item(bread_id.clone(), 0).expect("move bread");
     let items = app.list_items().expect("list after move");
     assert_eq!(names(&items), vec!["Bread", "Milk", "Eggs"]);
-    assert_eq!(items.iter().map(|item| item.order).collect::<Vec<_>>(), vec![0, 1, 2]);
+    assert_eq!(
+        items.iter().map(|item| item.order).collect::<Vec<_>>(),
+        vec![0, 1, 2]
+    );
 
     app.remove_item(milk_id).expect("remove milk");
     let items = app.list_items().expect("list after remove");
     assert_eq!(names(&items), vec!["Bread", "Eggs"]);
-    assert_eq!(items.iter().map(|item| item.order).collect::<Vec<_>>(), vec![0, 1]);
+    assert_eq!(
+        items.iter().map(|item| item.order).collect::<Vec<_>>(),
+        vec![0, 1]
+    );
 }
 
 #[test]
@@ -134,7 +143,9 @@ fn errors_map_to_readable_messages() {
         Arc::new(MockTransportFactory::new(LoopbackNetwork::new())),
     );
 
-    let error = app.add_item("   ".to_owned()).expect_err("empty name rejected");
+    let error = app
+        .add_item("   ".to_owned())
+        .expect_err("empty name rejected");
     assert_eq!(
         error,
         GroceryError::Domain {
@@ -214,7 +225,8 @@ fn listener_receives_initial_state_and_local_updates() {
     assert_eq!(listener.calls(), calls_before_clear);
 
     let replacement = RecordingListener::new();
-    app.set_listener(replacement.clone()).expect("replace listener");
+    app.set_listener(replacement.clone())
+        .expect("replace listener");
     assert_eq!(replacement.calls(), 1);
     assert_eq!(
         names(&replacement.latest().expect("replacement initial")),
@@ -270,18 +282,13 @@ fn live_two_app_sync_propagates_both_directions() {
 
     a.toggle_checked(milk_id.clone()).expect("toggle milk");
     wait_for("toggled milk on b", || {
-        b.list_items().is_ok_and(|items| {
-            items
-                .iter()
-                .any(|item| item.id == milk_id && item.checked)
-        })
+        b.list_items()
+            .is_ok_and(|items| items.iter().any(|item| item.id == milk_id && item.checked))
     });
     wait_for("b listener sees toggled milk", || {
-        b_listener.latest().is_some_and(|items| {
-            items
-                .iter()
-                .any(|item| item.id == milk_id && item.checked)
-        })
+        b_listener
+            .latest()
+            .is_some_and(|items| items.iter().any(|item| item.id == milk_id && item.checked))
     });
 
     let eggs_id_on_a = id_of(&a, "Eggs");
@@ -299,18 +306,14 @@ fn live_two_app_sync_propagates_both_directions() {
 
     b.add_item("Bread".to_owned()).expect("add bread on b");
     wait_for("bread on a", || {
-        a.list_items().is_ok_and(|items| {
-            names(&items) == vec!["Eggs", "Bread"]
-        })
+        a.list_items()
+            .is_ok_and(|items| names(&items) == vec!["Eggs", "Bread"])
     });
     let bread_id = id_of(&b, "Bread");
     b.toggle_checked(bread_id.clone()).expect("toggle bread");
     wait_for("toggled bread on a", || {
-        a.list_items().is_ok_and(|items| {
-            items
-                .iter()
-                .any(|item| item.id == bread_id && item.checked)
-        })
+        a.list_items()
+            .is_ok_and(|items| items.iter().any(|item| item.id == bread_id && item.checked))
     });
     b.move_item(bread_id.clone(), 0).expect("move bread on b");
     wait_for("reordered bread on a", || {
@@ -386,11 +389,8 @@ fn real_adapters_sync_live() {
     let milk_id = id_of(&a, "Milk");
     b.toggle_checked(milk_id.clone()).expect("toggle milk");
     wait_for("milk checked on a over real transport", || {
-        a.list_items().is_ok_and(|items| {
-            items
-                .iter()
-                .any(|item| item.id == milk_id && item.checked)
-        })
+        a.list_items()
+            .is_ok_and(|items| items.iter().any(|item| item.id == milk_id && item.checked))
     });
 
     let bread_id = id_of(&b, "Bread");
@@ -492,12 +492,8 @@ fn open_shared_list_and_connect_shared_list_auto_connect_to_hub_anchor() {
             .is_ok_and(|items| names(&items) == vec!["Milk", "Bread"])
     });
 
-    let joined = open_local_with_parts(
-        None,
-        Arc::new(MemoryStore::new()),
-        mock_factory(&network),
-    )
-    .expect("open local");
+    let joined = open_local_with_parts(None, Arc::new(MemoryStore::new()), mock_factory(&network))
+        .expect("open local");
     assert!(joined.invite_code().is_none());
     joined
         .connect_shared_list(invite.clone())
@@ -616,9 +612,9 @@ fn hub_host_syncs_multiple_clients_concurrently_and_peer_close_keeps_hub() {
     });
     c.add_item("Butter".to_owned()).expect("c butter");
     wait_for("butter on anchor after b closed", || {
-        anchor.list_items().is_ok_and(|items| {
-            names(&items) == vec!["Milk", "Bread", "Eggs", "Jam", "Butter"]
-        })
+        anchor
+            .list_items()
+            .is_ok_and(|items| names(&items) == vec!["Milk", "Bread", "Eggs", "Jam", "Butter"])
     });
 
     anchor.stop_sync().expect("stop anchor");
@@ -651,7 +647,8 @@ fn active_modes_replace_each_other_and_auto_reconnect_survives_disconnect() {
     let b = mock_app(&network);
     b.join_session(own_ticket).expect("join own hub");
     assert!(b.is_syncing());
-    b.connect_shared_list(invite).expect("replace join with shared");
+    b.connect_shared_list(invite)
+        .expect("replace join with shared");
     assert!(b.is_syncing());
     wait_for("reconnected shared client", || {
         b.list_items()
