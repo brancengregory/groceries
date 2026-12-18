@@ -25,6 +25,17 @@ if [ "${SKIP_XCFRAMEWORK:-0}" != "1" ] && [ "$(uname -s)" != "Darwin" ]; then
   exit 1
 fi
 
+# `nix develop` exports SDKROOT pointing at Nix's macOS SDK and puts xcbuild's
+# xcrun (which knows no iOS/watchOS SDKs) on PATH. cc-rs build scripts such as
+# ring call `xcrun --show-sdk-path --sdk iphoneos`, so prefer the real Xcode
+# toolchain for Apple-target builds.
+is_darwin=0
+if [ "$(uname -s)" = "Darwin" ]; then
+  is_darwin=1
+  export PATH="/usr/bin:$PATH"
+  unset SDKROOT NIX_CFLAGS_COMPILE NIX_LDFLAGS
+fi
+
 ios_targets=(aarch64-apple-ios aarch64-apple-ios-sim)
 # Stable Rust ships prebuilt std for arm64 watchOS devices and the arm64
 # simulator; arm64_32 (Series 4-8) would need a nightly build-std toolchain.
@@ -44,11 +55,24 @@ fi
 
 for target in "${ios_targets[@]}" "${watch_targets[@]}"; do
   case "$target" in
-    *watchos*) deployment_target="WATCHOS_DEPLOYMENT_TARGET=10.0" ;;
-    *) deployment_target="IPHONEOS_DEPLOYMENT_TARGET=16.0" ;;
+    aarch64-apple-ios) sdk=iphoneos; deployment_target="IPHONEOS_DEPLOYMENT_TARGET=16.0" ;;
+    aarch64-apple-ios-sim) sdk=iphonesimulator; deployment_target="IPHONEOS_DEPLOYMENT_TARGET=16.0" ;;
+    aarch64-apple-watchos) sdk=watchos; deployment_target="WATCHOS_DEPLOYMENT_TARGET=10.0" ;;
+    aarch64-apple-watchos-sim) sdk=watchsimulator; deployment_target="WATCHOS_DEPLOYMENT_TARGET=10.0" ;;
   esac
+  # Pin cc-rs to Xcode's clang and the matching SDK, so crates with C sources
+  # (ring) do not resolve the Nix macOS toolchain while cross-compiling.
+  target_env=()
+  if [ "$is_darwin" -eq 1 ]; then
+    target_env=(
+      SDKROOT="$(/usr/bin/xcrun --sdk "$sdk" --show-sdk-path)"
+      "CC_${target//-/_}=$(/usr/bin/xcrun --sdk "$sdk" --find clang)"
+      "CXX_${target//-/_}=$(/usr/bin/xcrun --sdk "$sdk" --find clang++)"
+    )
+  fi
   # Preserve RUSTUP_HOME/CARGO_HOME so the project-local mobile toolchain is used.
-  env -u IPHONEOS_DEPLOYMENT_TARGET -u WATCHOS_DEPLOYMENT_TARGET "$deployment_target" \
+  env -u IPHONEOS_DEPLOYMENT_TARGET -u WATCHOS_DEPLOYMENT_TARGET -u SDKROOT \
+    "$deployment_target" "${target_env[@]}" \
     cargo "${cargo_args[@]}" --target "$target" --target-dir "$target_dir"
 done
 
