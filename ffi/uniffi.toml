@@ -1,0 +1,6 @@
+# OxiKT (Kotlin Multiplatform) reads package_name at the top level.
+package_name = "com.example.demokit"
+
+[bindings.swift]
+module_name = "DemoFFI"
+ffi_module_name = "DemoFFIFFI"
