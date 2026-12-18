@@ -1,0 +1,20 @@
+[package]
+name = "desktop"
+description = "GPUI desktop shell for groceries"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+adapters = { workspace = true }
+domain = { workspace = true }
+ffi = { path = "../ffi" }
+gpui = { workspace = true }
+gpui_ce_elements = "0.3.0"
+gpui_platform = { workspace = true }
+ports = { workspace = true }
+
+[lints]
+workspace = true
