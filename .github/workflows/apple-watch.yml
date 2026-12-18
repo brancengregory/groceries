@@ -102,6 +102,15 @@ jobs:
 
             ./scripts/build-ios-ffi.sh
 
+            # xcodebuild reads the process environment as build-setting
+            # overrides, and the Nix stdenv exports a toolchain under exactly
+            # those names (LD=ld makes Xcode skip the clang driver, so
+            # "-Xlinker -objc_abi_version -Xlinker 2" reaches ld raw and dies
+            # with `ld: -objc_abi_version '-Xlinker' not supported (expected 2)`).
+            # Scrub them once the Rust build is done; cargo needed them.
+            unset SDKROOT LD CC CXX AR AS NM RANLIB STRIP OBJCOPY OBJDUMP SIZE STRINGS
+            unset MACOSX_DEPLOYMENT_TARGET IPHONEOS_DEPLOYMENT_TARGET WATCHOS_DEPLOYMENT_TARGET
+
             (cd mobile/ios && xcodegen --spec project.yml)
 
             xcodebuild -project mobile/ios/Demo.xcodeproj -list
