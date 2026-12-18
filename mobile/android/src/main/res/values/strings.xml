@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">groceries</string>
+    <string name="appfunctions_display_description">Add items to and check off your shared groceries list</string>
+</resources>

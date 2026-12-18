@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AppFunctionAppMetadata
+    xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
+    appfn:instructions="Groceries manages one shared household grocery shopping list. Use addGroceryItems to add one or more requested item names to the list, listGroceries to read the current items and checked state, and checkOffGroceryItem to mark an existing item as bought. All functions act on the single shared groceries list; no list selection is needed."
+    appfn:displayDescription="@string/appfunctions_display_description" />
