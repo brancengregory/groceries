@@ -69,9 +69,6 @@ targets:
         # prebuilt arm64_32 std), so restrict device/simulator builds to arm64.
         ARCHS[sdk=watchos*]: arm64
         EXCLUDED_ARCHS[sdk=watchsimulator*]: x86_64
-        # Make the DemoFFIFFI C module map from build/ios/headers explicit.
-        HEADER_SEARCH_PATHS: $(inherited) $(SRCROOT)/../../build/ios/headers
-        SWIFT_INCLUDE_PATHS: $(inherited) $(SRCROOT)/../../build/ios/headers
     preBuildScripts:
       - name: Build Rust core and Swift bindings (iOS + watchOS)
         basedOnDependencyAnalysis: false
@@ -105,8 +102,6 @@ targets:
         CODE_SIGN_STYLE: Automatic
         SKIP_APPLE_FFI_BUILD: NO
         EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
-        HEADER_SEARCH_PATHS: $(inherited) $(SRCROOT)/../../build/ios/headers
-        SWIFT_INCLUDE_PATHS: $(inherited) $(SRCROOT)/../../build/ios/headers
     preBuildScripts:
       - name: Build Rust core and Swift bindings (iOS + watchOS)
         basedOnDependencyAnalysis: false
