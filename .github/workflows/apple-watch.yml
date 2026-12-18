@@ -1,0 +1,124 @@
+name: Apple Watch
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "mobile/**"
+      - "ffi/**"
+      - "domain/**"
+      - "ports/**"
+      - "adapters/**"
+      - "scripts/**"
+      - "flake.nix"
+      - "flake.lock"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".github/workflows/apple-watch.yml"
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "ffi/**"
+      - "domain/**"
+      - "ports/**"
+      - "adapters/**"
+      - "scripts/**"
+      - "flake.nix"
+      - "flake.lock"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".github/workflows/apple-watch.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: watchOS + iOS build (arm64 macOS)
+    # MUST be an arm64 macOS runner: flake.nix only exposes aarch64-darwin
+    # (there is no x86_64-darwin nixpkgs output). On GitHub-hosted runners
+    # `macos-15` is arm64; `macos-15-intel` / `macos-15-large` are x86_64 and
+    # would fail to evaluate the flake.
+    runs-on: macos-15
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v32
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      # Project-local rustup/cargo/gradle homes are created by the mobile
+      # devShell's shellHook. Restore them to avoid re-downloading the Rust
+      # toolchain and targets on every run; keys include the lockfiles that
+      # determine their contents.
+      - name: Cache mobile toolchains
+        uses: actions/cache@v4
+        with:
+          path: |
+            .rustup
+            .cargo-home
+            .gradle
+          key: ${{ runner.os }}-${{ runner.arch }}-mobile-${{ hashFiles('flake.lock', 'flake.nix', 'rust-toolchain.toml', 'Cargo.lock', 'mobile/gradle/libs.versions.toml', 'mobile/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-mobile-
+
+      # Everything below runs inside the single `nix develop .#mobile` shell so
+      # xcodegen, rustup/cargo (with the Apple targets), Gradle and JDK are all
+      # on PATH and RUSTUP_HOME/CARGO_HOME point at the project-local dirs. The
+      # shellHook installs the toolchain/targets on first entry (cache miss).
+      - name: Build Rust FFI, generate Xcode project, build watchOS + iOS + intents
+        shell: bash
+        run: |
+          nix develop .#mobile --command bash -lc '
+            set -euo pipefail
+            echo "Host: $(uname -sm)"
+            command -v xcodegen
+            command -v xcodebuild
+            command -v cargo
+            rustc --version
+            rustup target list --installed
+
+            ./scripts/build-ios-ffi.sh
+
+            (cd mobile/ios && xcodegen --spec project.yml)
+
+            xcodebuild -project mobile/ios/Demo.xcodeproj -list
+
+            # build-ios-ffi.sh already produced the XCFramework and bindings;
+            # skip the watch target pre-build so Xcode does not rebuild them
+            # while compiling.
+            xcodebuild \
+              -project mobile/ios/Demo.xcodeproj \
+              -scheme DemoWatchApp \
+              -destination "generic/platform=watchOS Simulator" \
+              -derivedDataPath mobile/ios/build \
+              CODE_SIGNING_ALLOWED=NO \
+              SKIP_APPLE_FFI_BUILD=YES \
+              build
+
+            xcodebuild \
+              -project mobile/ios/Demo.xcodeproj \
+              -scheme DemoIntents \
+              -destination "generic/platform=iOS Simulator" \
+              -derivedDataPath mobile/ios/build \
+              CODE_SIGNING_ALLOWED=NO \
+              SKIP_APPLE_FFI_BUILD=YES \
+              build
+
+            xcodebuild \
+              -project mobile/ios/Demo.xcodeproj \
+              -scheme Demo \
+              -destination "generic/platform=iOS Simulator" \
+              -derivedDataPath mobile/ios/build \
+              CODE_SIGNING_ALLOWED=NO \
+              SKIP_APPLE_FFI_BUILD=YES \
+              build
+          '
