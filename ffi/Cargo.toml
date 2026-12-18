@@ -18,10 +18,14 @@ path = "uniffi-bindgen.rs"
 required-features = ["cli"]
 
 [features]
+default = ["p2p"]
 cli = ["uniffi/cli"]
+# watchOS slices build with --no-default-features: iroh's netdev stack has no
+# watchOS support, so the watch app is local-only.
+p2p = ["adapters/p2p"]
 
 [dependencies]
-adapters = { workspace = true }
+adapters = { workspace = true, default-features = false }
 async-trait = { workspace = true }
 domain = { workspace = true }
 ports = { workspace = true }

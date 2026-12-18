@@ -62,6 +62,12 @@ for target in "${ios_targets[@]}" "${watch_targets[@]}"; do
     aarch64-apple-watchos) sdk=watchos; deployment_target="WATCHOS_DEPLOYMENT_TARGET=10.0" ;;
     aarch64-apple-watchos-sim) sdk=watchsimulator; deployment_target="WATCHOS_DEPLOYMENT_TARGET=10.0" ;;
   esac
+  # iroh's netdev/netwatch stack has no watchOS support, so watch slices build
+  # without the `p2p` feature (local-only CRDT store); iOS slices keep it.
+  target_features=()
+  case "$target" in
+    *watchos*) target_features=(--no-default-features) ;;
+  esac
   # Pin cc-rs to Xcode's clang and the matching SDK, so crates with C sources
   # (ring) do not resolve the Nix macOS toolchain while cross-compiling.
   target_env=()
@@ -88,7 +94,8 @@ for target in "${ios_targets[@]}" "${watch_targets[@]}"; do
   # Preserve RUSTUP_HOME/CARGO_HOME so the project-local mobile toolchain is used.
   env -u IPHONEOS_DEPLOYMENT_TARGET -u WATCHOS_DEPLOYMENT_TARGET -u SDKROOT \
     "$deployment_target" "${target_env[@]}" \
-    cargo "${cargo_args[@]}" --target "$target" --target-dir "$target_dir"
+    cargo "${cargo_args[@]}" "${target_features[@]}" \
+    --target "$target" --target-dir "$target_dir"
 done
 
 bindings="$out/bindings"

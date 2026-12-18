@@ -7,11 +7,17 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+default = ["p2p"]
+# iroh pulls in netdev/netwatch, which have no watchOS support; builds for
+# watchOS disable this and get the unavailable transport instead.
+p2p = ["dep:iroh"]
+
 [dependencies]
 async-trait = { workspace = true }
 domain = { workspace = true }
 futures-util = { workspace = true }
-iroh = { workspace = true }
+iroh = { workspace = true, optional = true }
 loro = { workspace = true }
 ports = { workspace = true }
 serde = { workspace = true }
