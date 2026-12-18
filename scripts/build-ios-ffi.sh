@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-# Build DemoFFI.xcframework for the native Apple targets (watchOS WatchApp and
-# iOS AppIntents). Run on macOS with Xcode and the Apple Rust targets installed
-# (`nix develop .#mobile` provides them via rustup).
+# Build DemoFFI.xcframework for the iOS AppIntents extension. Run on macOS with
+# Xcode and the iOS Rust targets installed (`nix develop .#mobile` provides them
+# via rustup).
+#
+# There is no watchOS slice: the watch app talks to the phone over
+# WatchConnectivity instead of running the Rust core (watchOS blocks the
+# low-level sockets iroh needs, and iroh's netdev stack has no watchOS support).
 #
 # Usage: scripts/build-ios-ffi.sh [debug|release]
 # Non-macOS hosts can set SKIP_XCFRAMEWORK=1 to build and check every Rust slice
@@ -25,7 +29,7 @@ if [ "${SKIP_XCFRAMEWORK:-0}" != "1" ] && [ "$(uname -s)" != "Darwin" ]; then
   exit 1
 fi
 
-# `nix develop` puts xcbuild's xcrun (which knows no iOS/watchOS SDKs) on PATH.
+# `nix develop` puts xcbuild's xcrun (which knows no iOS SDK) on PATH.
 # cc-rs build scripts such as ring call `xcrun --show-sdk-path --sdk iphoneos`,
 # so prefer the real Xcode toolchain for Apple-target builds. The mobile
 # devShell also unsets DEVELOPER_DIR/SDKROOT (the apple-sdk setup hook points
@@ -39,9 +43,6 @@ if [ "$(uname -s)" = "Darwin" ]; then
 fi
 
 ios_targets=(aarch64-apple-ios aarch64-apple-ios-sim)
-# Stable Rust ships prebuilt std for arm64 watchOS devices and the arm64
-# simulator; arm64_32 (Series 4-8) would need a nightly build-std toolchain.
-watch_targets=(aarch64-apple-watchos aarch64-apple-watchos-sim)
 
 out="$root/build/ios"
 target_dir="$out/target"
@@ -55,18 +56,10 @@ if [ "$profile" = "release" ]; then
   cargo_args+=(--release)
 fi
 
-for target in "${ios_targets[@]}" "${watch_targets[@]}"; do
+for target in "${ios_targets[@]}"; do
   case "$target" in
     aarch64-apple-ios) sdk=iphoneos; deployment_target="IPHONEOS_DEPLOYMENT_TARGET=16.0" ;;
     aarch64-apple-ios-sim) sdk=iphonesimulator; deployment_target="IPHONEOS_DEPLOYMENT_TARGET=16.0" ;;
-    aarch64-apple-watchos) sdk=watchos; deployment_target="WATCHOS_DEPLOYMENT_TARGET=10.0" ;;
-    aarch64-apple-watchos-sim) sdk=watchsimulator; deployment_target="WATCHOS_DEPLOYMENT_TARGET=10.0" ;;
-  esac
-  # iroh's netdev/netwatch stack has no watchOS support, so watch slices build
-  # without the `p2p` feature (local-only CRDT store); iOS slices keep it.
-  target_features=()
-  case "$target" in
-    *watchos*) target_features=(--no-default-features) ;;
   esac
   # Pin cc-rs to Xcode's clang and the matching SDK, so crates with C sources
   # (ring) do not resolve the Nix macOS toolchain while cross-compiling.
@@ -92,9 +85,9 @@ for target in "${ios_targets[@]}" "${watch_targets[@]}"; do
     )
   fi
   # Preserve RUSTUP_HOME/CARGO_HOME so the project-local mobile toolchain is used.
-  env -u IPHONEOS_DEPLOYMENT_TARGET -u WATCHOS_DEPLOYMENT_TARGET -u SDKROOT \
+  env -u IPHONEOS_DEPLOYMENT_TARGET -u SDKROOT \
     "$deployment_target" "${target_env[@]}" \
-    cargo "${cargo_args[@]}" "${target_features[@]}" \
+    cargo "${cargo_args[@]}" \
     --target "$target" --target-dir "$target_dir"
 done
 
@@ -118,8 +111,6 @@ fi
 xcodebuild -create-xcframework \
   -library "$target_dir/aarch64-apple-ios/$profile_dir/libdemo_ffi.a" -headers "$out/headers" \
   -library "$target_dir/aarch64-apple-ios-sim/$profile_dir/libdemo_ffi.a" -headers "$out/headers" \
-  -library "$target_dir/aarch64-apple-watchos/$profile_dir/libdemo_ffi.a" -headers "$out/headers" \
-  -library "$target_dir/aarch64-apple-watchos-sim/$profile_dir/libdemo_ffi.a" -headers "$out/headers" \
   -output "$out/DemoFFI.xcframework"
 
 echo "XCFramework: $out/DemoFFI.xcframework"

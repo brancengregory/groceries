@@ -14,6 +14,7 @@ struct DemoApp: App {
             ComposeRoot()
                 .ignoresSafeArea()
                 .preferredColorScheme(preferredScheme)
+                .onAppear { WatchBridge.shared.start() }
         }
     }
 }

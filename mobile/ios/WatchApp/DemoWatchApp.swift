@@ -1,13 +1,13 @@
-// Optional native watchOS stub. It calls the Rust core directly through the
-// generated DemoFFI Swift bindings, without going through Compose.
+// Native watchOS app for the shared grocery list.
 //
-// Building this target on macOS requires adding the watchOS Rust targets
-// (for example aarch64-apple-watchos, arm64_32-apple-watchos and
-// aarch64-apple-watchos-sim) and a watchOS slice in DemoFFI.xcframework.
-// It is intentionally excluded from mobile/ios/project.yml by default.
+// watchOS blocks low-level networking for ordinary apps (TN3135), so the watch
+// cannot run the Rust core's iroh transport itself. Instead the phone owns the
+// shared replica (synced with the partner's phone) and mirrors it here over
+// WatchConnectivity; add and check-off actions travel back to the phone, which
+// applies them to the shared Loro list.
 
-import DemoFFI
 import SwiftUI
+import WatchConnectivity
 
 @main
 struct DemoWatchApp: App {
@@ -18,81 +18,157 @@ struct DemoWatchApp: App {
     }
 }
 
+/// One row of the shared list as sent by the phone.
+struct WatchItem: Codable, Identifiable {
+    let id: String
+    let name: String
+    let checked: Bool
+    let order: Int
+}
+
+private struct WatchPayload: Codable {
+    let items: [WatchItem]
+}
+
+/// Mirrors the phone's shared list over WatchConnectivity.
+final class WatchListModel: NSObject, ObservableObject {
+    @Published var items: [WatchItem] = []
+    @Published var status: String?
+    @Published var reachable = false
+
+    func start() {
+        guard WCSession.isSupported() else {
+            status = "WatchConnectivity unavailable"
+            return
+        }
+        let session = WCSession.default
+        session.delegate = self
+        session.activate()
+        apply(session.receivedApplicationContext)
+        refresh()
+    }
+
+    func refresh() {
+        let session = WCSession.default
+        guard session.isReachable else { return }
+        session.sendMessage(
+            ["command": "list"],
+            replyHandler: { [weak self] reply in
+                DispatchQueue.main.async { self?.apply(reply) }
+            },
+            errorHandler: { _ in }
+        )
+    }
+
+    func addItem(_ name: String) {
+        send(["command": "add", "name": name])
+    }
+
+    func toggle(_ item: WatchItem) {
+        send(["command": "toggle", "id": item.id])
+    }
+
+    private func send(_ message: [String: Any]) {
+        let session = WCSession.default
+        if session.isReachable {
+            session.sendMessage(
+                message,
+                replyHandler: { [weak self] reply in
+                    DispatchQueue.main.async { self?.apply(reply) }
+                },
+                errorHandler: { [weak self] _ in
+                    DispatchQueue.main.async { self?.status = "Phone unreachable" }
+                }
+            )
+        } else {
+            // Queued and delivered when the phone is next reachable.
+            session.transferUserInfo(message)
+            status = "Will send when the phone is nearby"
+        }
+    }
+
+    private func apply(_ context: [String: Any]) {
+        if let error = context["error"] as? String {
+            status = error
+        }
+        if let json = context["itemsJson"] as? String,
+           let data = json.data(using: .utf8),
+           let payload = try? JSONDecoder().decode(WatchPayload.self, from: data) {
+            items = payload.items.sorted { $0.order < $1.order }
+        }
+    }
+}
+
+extension WatchListModel: WCSessionDelegate {
+    func session(
+        _ session: WCSession,
+        activationDidCompleteWith activationState: WCSessionActivationState,
+        error: Error?
+    ) {
+        DispatchQueue.main.async {
+            self.reachable = session.isReachable
+            self.apply(session.receivedApplicationContext)
+        }
+        refresh()
+    }
+
+    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        DispatchQueue.main.async { self.apply(applicationContext) }
+    }
+
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        DispatchQueue.main.async { self.apply(userInfo) }
+    }
+
+    func sessionReachabilityDidChange(_ session: WCSession) {
+        DispatchQueue.main.async {
+            self.reachable = session.isReachable
+            if session.isReachable { self.refresh() }
+        }
+    }
+}
+
 private struct WatchRoot: View {
-    @State private var app = GroceryApp()
-    @State private var items: [GroceryItemRecord] = []
+    @StateObject private var model = WatchListModel()
     @State private var newItem = ""
-    @State private var errorMessage: String?
 
     var body: some View {
-        VStack(spacing: 6.8) {
+        VStack(spacing: 6) {
             Text("groceries")
-                .font(.groceriesDisplay(25))
-                .foregroundStyle(Color.groceriesText)
+                .font(.system(size: 22, weight: .bold))
             HStack {
                 TextField("Add item", text: $newItem)
-                    .font(.groceriesBody(16))
-                    .foregroundStyle(Color.groceriesText)
                 Button("Add") {
-                    addItem()
+                    let name = newItem
+                    newItem = ""
+                    model.addItem(name)
                 }
-                .font(.groceriesBody(16, weight: .semibold))
-                .foregroundStyle(Color.groceriesOnPrimary)
-                .background(Color.groceriesPrimary)
-                .clipShape(RoundedRectangle(cornerRadius: 2))
+                .disabled(newItem.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(.groceriesBody(12.8))
-                    .foregroundStyle(Color.groceriesDanger)
+            if let status = model.status {
+                Text(status)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.orange)
             }
-            List(items, id: \.id) { item in
-                Button {
-                    toggle(item)
-                } label: {
-                    HStack {
-                        Image(systemName: item.checked ? "checkmark.square" : "square")
-                        Text(item.name)
-                            .font(.groceriesBody(16, weight: .medium))
-                            .strikethrough(item.checked)
+            if model.items.isEmpty {
+                Text(model.reachable ? "Your list is empty." : "Waiting for the phone")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+            } else {
+                List(model.items) { item in
+                    Button {
+                        model.toggle(item)
+                    } label: {
+                        HStack {
+                            Image(systemName: item.checked ? "checkmark.square" : "square")
+                            Text(item.name)
+                                .strikethrough(item.checked)
+                        }
                     }
-                    .foregroundStyle(item.checked ? Color.groceriesTextMuted : Color.groceriesText)
                 }
-                .listRowBackground(Color.groceriesRaised)
             }
         }
-        .padding(13.6)
-        .background(Color.groceriesBg)
-        .onAppear {
-            refresh()
-        }
-    }
-
-    private func addItem() {
-        do {
-            try app.addItem(name: newItem)
-            newItem = ""
-            refresh()
-        } catch {
-            errorMessage = "Could not add item"
-        }
-    }
-
-    private func toggle(_ item: GroceryItemRecord) {
-        do {
-            try app.toggleChecked(id: item.id)
-            refresh()
-        } catch {
-            errorMessage = "Could not update item"
-        }
-    }
-
-    private func refresh() {
-        do {
-            items = try app.listItems().sorted { $0.order < $1.order }
-            errorMessage = nil
-        } catch {
-            errorMessage = "Groceries core unavailable"
-        }
+        .padding()
+        .onAppear { model.start() }
     }
 }
