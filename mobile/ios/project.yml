@@ -24,7 +24,10 @@ targets:
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         CODE_SIGN_STYLE: Automatic
         FRAMEWORK_SEARCH_PATHS: $(inherited) $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
-        OTHER_LDFLAGS: $(inherited) -framework Shared -lc++
+        # The Shared static framework carries the Rust staticlib, whose iroh
+        # netdev backend calls SystemConfiguration and libresolv; a static
+        # framework does not propagate those link flags to the app.
+        OTHER_LDFLAGS: $(inherited) -framework Shared -lc++ -framework SystemConfiguration -lresolv
         EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
     preBuildScripts:
       - name: Build the shared Compose framework
@@ -89,6 +92,10 @@ targets:
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         CODE_SIGN_STYLE: Automatic
         SKIP_APPLE_FFI_BUILD: NO
+        # DemoFFI.xcframework is a Rust staticlib: iroh's netdev iOS backend
+        # needs SystemConfiguration and libresolv, and static libs carry no
+        # link flags of their own.
+        OTHER_LDFLAGS: $(inherited) -framework SystemConfiguration -lresolv
         EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
     preBuildScripts:
       - name: Build Rust core and Swift bindings (iOS)
