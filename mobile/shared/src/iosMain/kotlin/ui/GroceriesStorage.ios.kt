@@ -8,6 +8,11 @@ import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
+// NSData's Objective-C categories map to extension functions in platform.Foundation,
+// which are only reachable in Kotlin through explicit imports.
+import platform.Foundation.create
+import platform.Foundation.dataWithContentsOfFile
+import platform.Foundation.writeToFile
 import platform.posix.memcpy
 
 private const val SNAPSHOT_FILE = "groceries-snapshot.bin"
@@ -21,6 +26,7 @@ actual fun configureGroceriesStorage(dir: String) {
     }
 }
 
+@OptIn(ExperimentalForeignApi::class)
 private fun baseDir(): String? {
     val dir =
         configuredDir
@@ -51,6 +57,7 @@ actual fun saveInvite(code: String) {
     writeBytes(INVITE_FILE, code.trim().encodeToByteArray())
 }
 
+@OptIn(ExperimentalForeignApi::class)
 private fun readBytes(name: String): ByteArray? =
     try {
         val dir = baseDir() ?: return null
@@ -60,13 +67,14 @@ private fun readBytes(name: String): ByteArray? =
         null
     }
 
+@OptIn(ExperimentalForeignApi::class)
 private fun writeBytes(
     name: String,
     bytes: ByteArray,
 ) {
     try {
         val dir = baseDir() ?: return
-        bytes.toNSData().writeToFile("$dir/$name", atomically = true)
+        bytes.toNSData().writeToFile("$dir/$name", true)
     } catch (_: Throwable) {
         // Persistence is best-effort; the in-memory list stays usable.
     }
