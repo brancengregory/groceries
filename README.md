@@ -54,7 +54,9 @@ boundary, and a headless CLI peer.
 - `cli` (`groceries`) provides `host`, `join <ticket>`, one-shot
   `add`/`toggle`/`move`/`remove`/`list`, and a mobile-friendly `serve` web UI
   (`groceries serve --bind 0.0.0.0 --port 8899`) backed by a persistent Loro
-  snapshot (`--data-file`, or `GROCERIES_SNAPSHOT`).
+  snapshot (`--data-file`, or `GROCERIES_SNAPSHOT`). The web UI ships a favicon
+  and is installable as a PWA (web app manifest, embedded icons, and a
+  service worker at `/sw.js` that precaches the app shell for offline use).
 - `mobile/shared` provides `GroceryViewModel` (`StateFlow<List<GroceryItemRecord>>`)
   and the shared Compose Multiplatform UI wired to `GroceryApp` and
   `StoreListener`.
@@ -75,6 +77,19 @@ of truth) with green as the app primary:
 - `cli/static/design-system/` + `cli/static/app.css` — web UI links the copied
   `tokens.css`, served bundled woff2 fonts, and layers green primary/tints on
   top with the same radii, spacing, motion, and focus tokens.
+- `cli/static/icons/` — favicon and PWA icon masters (SVG) plus rasterised
+  ICO/PNG assets embedded into the `serve` binary; see
+  `cli/static/icons/README.md` for regeneration commands.
+
+## Installing the web UI as a PWA
+
+Browsers only register a service worker (and offer to install the app) in a
+secure context. `groceries serve` speaks plain HTTP, so `http://localhost:8899`
+works for local testing, but a LAN address such as `http://192.168.1.20:8899`
+loads the site without service-worker registration or an install prompt. To
+install on Android or any remote device, put HTTPS in front of `serve` (for
+example `tailscale serve` or a reverse proxy) and open the HTTPS URL. `serve`
+itself has no TLS flags.
 
 ## Android AppFunctions
 

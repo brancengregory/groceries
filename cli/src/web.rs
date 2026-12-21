@@ -73,6 +73,11 @@ pub async fn serve(
         .route("/api/join", post(api_join))
         .route("/api/stop", post(api_stop))
         .route("/api/qr.svg", get(api_qr_svg))
+        .route("/favicon.ico", get(favicon_ico))
+        .route("/apple-touch-icon.png", get(apple_touch_icon))
+        .route("/manifest.webmanifest", get(manifest))
+        .route("/sw.js", get(service_worker))
+        .route("/static/icons/{file}", get(icon_asset))
         .route("/static/design-system/tokens.css", get(design_tokens_css))
         .route("/static/app.css", get(app_css))
         .route("/static/design-system/fonts/{*file}", get(design_font))
@@ -131,12 +136,22 @@ fn redirect_with_cookie(location: &str, cookie: &str) -> Response {
     response
 }
 
+/// Public routes needed before login: the login form itself, the PWA shell
+/// assets (manifest, service worker, icons) that browsers fetch outside the
+/// login flow, and the static files they reference.
+fn is_public_path(path: &str) -> bool {
+    matches!(
+        path,
+        "/login" | "/favicon.ico" | "/apple-touch-icon.png" | "/manifest.webmanifest" | "/sw.js"
+    ) || path.starts_with("/static/")
+}
+
 async fn require_auth(State(state): State<AppState>, request: Request, next: Next) -> Response {
     if state.passcode.is_none() {
         return next.run(request).await;
     }
     let path = request.uri().path();
-    if path == "/login" || path.starts_with("/static/") {
+    if is_public_path(path) {
         return next.run(request).await;
     }
     if is_authenticated(&state, request.headers()) {
@@ -209,7 +224,15 @@ fn login_page(error: Option<&str>) -> Html<String> {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#141312">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="groceries">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>groceries · sign in</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/static/icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/static/design-system/tokens.css">
   <link rel="stylesheet" href="/static/app.css">
   <script>
@@ -238,6 +261,15 @@ fn login_page(error: Option<&str>) -> Html<String> {
       </form>
     </section>
   </main>
+  <script>
+    (function () {{
+      if ('serviceWorker' in navigator) {{
+        try {{
+          navigator.serviceWorker.register('/sw.js', {{ scope: '/' }}).catch(function () {{}});
+        }} catch (error) {{}}
+      }}
+    }})();
+  </script>
 </body>
 </html>
 "##
@@ -323,6 +355,53 @@ async fn index() -> Html<&'static str> {
 
 const DESIGN_TOKENS_CSS: &str = include_str!("../static/design-system/tokens.css");
 const APP_CSS: &str = include_str!("../static/app.css");
+const MANIFEST: &str = include_str!("../static/manifest.webmanifest");
+const SERVICE_WORKER_JS: &str = include_str!("../static/sw.js");
+const FAVICON_ICO: &[u8] = include_bytes!("../static/icons/favicon.ico");
+const APPLE_TOUCH_ICON: &[u8] = include_bytes!("../static/icons/apple-touch-icon.png");
+
+const ICONS: &[(&str, &[u8], &str)] = &[
+    (
+        "favicon.svg",
+        include_bytes!("../static/icons/favicon.svg"),
+        "image/svg+xml; charset=utf-8",
+    ),
+    (
+        "icon-192.png",
+        include_bytes!("../static/icons/icon-192.png"),
+        "image/png",
+    ),
+    (
+        "icon-512.png",
+        include_bytes!("../static/icons/icon-512.png"),
+        "image/png",
+    ),
+    (
+        "icon-maskable-192.png",
+        include_bytes!("../static/icons/icon-maskable-192.png"),
+        "image/png",
+    ),
+    (
+        "icon-maskable-512.png",
+        include_bytes!("../static/icons/icon-maskable-512.png"),
+        "image/png",
+    ),
+];
+
+fn icon_entry(file: &str) -> Option<(&'static [u8], &'static str)> {
+    ICONS
+        .iter()
+        .find(|(name, _, _)| *name == file)
+        .map(|(_, bytes, content_type)| (*bytes, *content_type))
+}
+
+fn asset_response(bytes: &'static [u8], content_type: &'static str) -> Response {
+    let mut response = bytes.into_response();
+    let headers = response.headers_mut();
+    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type));
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+    response
+}
 
 const FONTS: &[(&str, &[u8])] = &[
     (
@@ -362,6 +441,44 @@ async fn design_tokens_css() -> Response {
 
 async fn app_css() -> Response {
     css_response(APP_CSS)
+}
+
+async fn favicon_ico() -> Response {
+    asset_response(FAVICON_ICO, "image/x-icon")
+}
+
+async fn apple_touch_icon() -> Response {
+    asset_response(APPLE_TOUCH_ICON, "image/png")
+}
+
+async fn icon_asset(Path(file): Path<String>) -> Response {
+    match icon_entry(&file) {
+        Some((bytes, content_type)) => asset_response(bytes, content_type),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+async fn manifest() -> Response {
+    let mut response = MANIFEST.into_response();
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/manifest+json; charset=utf-8"),
+    );
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+    response
+}
+
+async fn service_worker() -> Response {
+    let mut response = SERVICE_WORKER_JS.into_response();
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("text/javascript; charset=utf-8"),
+    );
+    // Revalidate so a new service worker rolls out on the next load.
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+    response
 }
 
 async fn design_font(Path(file): Path<String>) -> Response {
@@ -579,7 +696,15 @@ const INDEX_HTML: &str = r##"<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#141312">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="groceries">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>groceries</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/static/icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/static/design-system/tokens.css">
   <link rel="stylesheet" href="/static/app.css">
   <script>
@@ -968,6 +1093,15 @@ const INDEX_HTML: &str = r##"<!doctype html>
       updateMeta();
     })();
   </script>
+  <script>
+    (function () {
+      if ('serviceWorker' in navigator) {
+        try {
+          navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+        } catch (error) {}
+      }
+    })();
+  </script>
 </body>
 </html>
 "##;
@@ -1075,5 +1209,186 @@ mod tests {
         }
         let edge = "a".repeat(MAX_QR_TEXT_BYTES);
         assert!(api_qr_svg(Query(QrQuery { text: edge })).await.is_ok());
+    }
+
+    #[test]
+    fn manifest_is_valid_json_with_installable_fields() {
+        let manifest: Value =
+            serde_json::from_str(MANIFEST).expect("manifest should be valid JSON");
+        assert_eq!(manifest["name"], "groceries");
+        assert_eq!(manifest["short_name"], "groceries");
+        assert_eq!(manifest["id"], "/");
+        assert_eq!(manifest["start_url"], "/");
+        assert_eq!(manifest["scope"], "/");
+        assert_eq!(manifest["display"], "standalone");
+        assert_eq!(manifest["background_color"], "#141312");
+        assert_eq!(manifest["theme_color"], "#141312");
+        assert_eq!(manifest["lang"], "en");
+        assert!(
+            manifest["description"]
+                .as_str()
+                .is_some_and(|text| !text.is_empty())
+        );
+
+        let icons = manifest["icons"]
+            .as_array()
+            .expect("icons should be an array");
+        for size in ["192x192", "512x512"] {
+            for purpose in ["any", "maskable"] {
+                let found = icons.iter().any(|icon| {
+                    icon["sizes"] == size
+                        && icon["type"] == "image/png"
+                        && icon["purpose"] == purpose
+                        && icon["src"].as_str().is_some_and(|src| {
+                            src.strip_prefix("/static/icons/")
+                                .and_then(icon_entry)
+                                .is_some()
+                        })
+                });
+                assert!(found, "missing {size} {purpose} icon in manifest");
+            }
+        }
+    }
+
+    #[test]
+    fn embedded_icons_have_expected_magic_bytes() {
+        const PNG_MAGIC: &[u8] = b"\x89PNG\r\n\x1a\n";
+        const ICO_MAGIC: &[u8] = b"\x00\x00\x01\x00";
+        assert!(FAVICON_ICO.starts_with(ICO_MAGIC));
+        assert!(APPLE_TOUCH_ICON.starts_with(PNG_MAGIC));
+
+        for file in [
+            "icon-192.png",
+            "icon-512.png",
+            "icon-maskable-192.png",
+            "icon-maskable-512.png",
+        ] {
+            let (bytes, content_type) = icon_entry(file).expect("icon should be embedded");
+            assert!(bytes.starts_with(PNG_MAGIC), "{file} should be a PNG");
+            assert_eq!(content_type, "image/png");
+        }
+
+        let (svg, content_type) =
+            icon_entry("favicon.svg").expect("favicon.svg should be embedded");
+        assert!(svg.starts_with(b"<svg"));
+        assert_eq!(content_type, "image/svg+xml; charset=utf-8");
+    }
+
+    #[tokio::test]
+    async fn pwa_assets_return_expected_content_types() {
+        let manifest_response = manifest().await;
+        assert_eq!(manifest_response.status(), StatusCode::OK);
+        assert_eq!(
+            manifest_response
+                .headers()
+                .get(header::CONTENT_TYPE)
+                .unwrap(),
+            "application/manifest+json; charset=utf-8"
+        );
+        assert_eq!(
+            manifest_response
+                .headers()
+                .get(header::CACHE_CONTROL)
+                .unwrap(),
+            "no-cache"
+        );
+
+        let sw_response = service_worker().await;
+        assert_eq!(sw_response.status(), StatusCode::OK);
+        assert_eq!(
+            sw_response.headers().get(header::CONTENT_TYPE).unwrap(),
+            "text/javascript; charset=utf-8"
+        );
+        assert_eq!(
+            sw_response.headers().get(header::CACHE_CONTROL).unwrap(),
+            "no-cache"
+        );
+
+        let favicon_response = favicon_ico().await;
+        assert_eq!(
+            favicon_response
+                .headers()
+                .get(header::CONTENT_TYPE)
+                .unwrap(),
+            "image/x-icon"
+        );
+
+        let apple_response = apple_touch_icon().await;
+        assert_eq!(
+            apple_response.headers().get(header::CONTENT_TYPE).unwrap(),
+            "image/png"
+        );
+
+        let icon_response = icon_asset(Path("icon-512.png".to_owned())).await;
+        assert_eq!(icon_response.status(), StatusCode::OK);
+        assert_eq!(
+            icon_response.headers().get(header::CONTENT_TYPE).unwrap(),
+            "image/png"
+        );
+        let body = axum::body::to_bytes(icon_response.into_body(), 1024 * 1024)
+            .await
+            .unwrap();
+        assert!(body.starts_with(b"\x89PNG\r\n\x1a\n"));
+
+        let missing_response = icon_asset(Path("missing.png".to_owned())).await;
+        assert_eq!(missing_response.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[test]
+    fn pages_link_manifest_icons_and_register_service_worker() {
+        let login = login_page(None).0;
+        for page in [INDEX_HTML, login.as_str()] {
+            assert!(page.contains("<link rel=\"manifest\" href=\"/manifest.webmanifest\">"));
+            assert!(page.contains("<link rel=\"icon\" href=\"/favicon.ico\""));
+            assert!(page.contains("href=\"/static/icons/favicon.svg\""));
+            assert!(
+                page.contains("<link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">")
+            );
+            assert!(page.contains("name=\"mobile-web-app-capable\""));
+            assert!(page.contains("name=\"apple-mobile-web-app-capable\""));
+            assert!(page.contains("name=\"apple-mobile-web-app-title\""));
+            assert!(page.contains("name=\"apple-mobile-web-app-status-bar-style\""));
+            assert!(page.contains("name=\"theme-color\""));
+            assert!(page.contains("'serviceWorker' in navigator"));
+            assert!(page.contains("navigator.serviceWorker.register('/sw.js'"));
+        }
+    }
+
+    #[test]
+    fn public_paths_exempt_pwa_assets_but_not_app_or_api() {
+        for path in [
+            "/login",
+            "/favicon.ico",
+            "/apple-touch-icon.png",
+            "/manifest.webmanifest",
+            "/sw.js",
+            "/static/app.css",
+            "/static/icons/favicon.svg",
+            "/static/icons/icon-192.png",
+            "/static/design-system/tokens.css",
+        ] {
+            assert!(is_public_path(path), "{path} should be public");
+        }
+        for path in [
+            "/",
+            "/api/state",
+            "/api/events",
+            "/api/qr.svg",
+            "/logout",
+            "/favicons",
+            "/static",
+        ] {
+            assert!(!is_public_path(path), "{path} should require auth");
+        }
+    }
+
+    #[test]
+    fn service_worker_precaches_shell_and_ignores_api() {
+        assert!(SERVICE_WORKER_JS.contains("'/api/'"));
+        assert!(SERVICE_WORKER_JS.contains("'/static/app.css'"));
+        assert!(SERVICE_WORKER_JS.contains("'/manifest.webmanifest'"));
+        assert!(SERVICE_WORKER_JS.contains("/static/icons/icon-maskable-512.png"));
+        assert!(SERVICE_WORKER_JS.contains("skipWaiting"));
+        assert!(SERVICE_WORKER_JS.contains("clients.claim()"));
     }
 }
