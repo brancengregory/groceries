@@ -1,13 +1,13 @@
-// Optional native AppIntents stub. It calls the Rust core directly through the
+// Native AppIntent stub. It calls the Rust core directly through the
 // generated DemoFFI Swift bindings (built into DemoFFI.xcframework by
 // scripts/build-ios-ffi.sh), without going through Compose.
 //
-// Not included in the default XcodeGen target so the base app builds without
-// AppIntents/XcodeGen extra configuration. Add this file and
-// build/ios/bindings/DemoFFI.swift to a target to enable it.
+// Compiled as part of the DemoIntents target in mobile/ios/project.yml, which
+// also compiles build/ios/bindings/DemoFFI.swift directly into the module (so
+// the generated API is visible without an import). Built by
+// .github/workflows/apple-watch.yml.
 
 import AppIntents
-import DemoFFI
 import Foundation
 
 struct AddGroceryItemIntent: AppIntent {
