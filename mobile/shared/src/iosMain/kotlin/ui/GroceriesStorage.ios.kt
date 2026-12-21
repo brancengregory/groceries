@@ -18,6 +18,11 @@ import platform.posix.memcpy
 private const val SNAPSHOT_FILE = "groceries-snapshot.bin"
 private const val INVITE_FILE = "groceries-invite.txt"
 
+// Shared with the DemoIntents extension (see mobile/ios/App/Demo.entitlements,
+// mobile/ios/Intents/DemoIntents.entitlements and AddGroceryItemIntent.swift so
+// the app and the intent read and write the same snapshot and invite files).
+private const val APP_GROUP_ID = "group.com.example.demokit"
+
 private var configuredDir: String? = null
 
 actual fun configureGroceriesStorage(dir: String) {
@@ -27,9 +32,17 @@ actual fun configureGroceriesStorage(dir: String) {
 }
 
 @OptIn(ExperimentalForeignApi::class)
+private fun appGroupDir(): String? =
+    NSFileManager.defaultManager
+        .containerURLForSecurityApplicationGroupIdentifier(APP_GROUP_ID)
+        ?.path
+        ?.takeIf { it.isNotBlank() }
+
+@OptIn(ExperimentalForeignApi::class)
 private fun baseDir(): String? {
     val dir =
         configuredDir
+            ?: appGroupDir()
             ?: (NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).firstOrNull() as? String)
             ?: return null
     NSFileManager.defaultManager.createDirectoryAtPath(

@@ -20,6 +20,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.demokit
         PRODUCT_NAME: Demo
         INFOPLIST_FILE: Info.plist
+        # Shares the snapshot and invite files with the intents extension.
+        CODE_SIGN_ENTITLEMENTS: App/Demo.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         CODE_SIGN_STYLE: Automatic
@@ -87,6 +89,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.demokit.intents
         PRODUCT_NAME: DemoIntents
         INFOPLIST_FILE: Intents/Info.plist
+        # Shares the snapshot and invite files with the app.
+        CODE_SIGN_ENTITLEMENTS: Intents/DemoIntents.entitlements
         GENERATE_INFOPLIST_FILE: NO
         SKIP_INSTALL: YES
         ENABLE_USER_SCRIPT_SANDBOXING: NO
