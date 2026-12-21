@@ -13,6 +13,8 @@ on:
       - "scripts/**"
       - "mobile/bindings/**"
       - "mobile/shared/**"
+      - "mobile/android/**"
+      - "mobile/gradle/**"
       - "flake.nix"
       - "flake.lock"
       - "Cargo.toml"
@@ -32,6 +34,8 @@ on:
       - "scripts/**"
       - "mobile/bindings/**"
       - "mobile/shared/**"
+      - "mobile/android/**"
+      - "mobile/gradle/**"
       - "flake.nix"
       - "flake.lock"
       - "Cargo.toml"
@@ -48,7 +52,7 @@ concurrency:
 
 jobs:
   check:
-    name: Rust + Apple slice cross-compile
+    name: Rust workspace + Android mobile shell
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -86,6 +90,15 @@ jobs:
           # and the workspace still carries ~60 pedantic warnings.
           nix develop --command bash -lc 'set -euo pipefail; cargo fmt --all -- --check && cargo clippy --workspace --all-targets --all-features && cargo test --workspace'
 
-      - name: Mobile shell — Apple Rust slices and Swift bindings
+      # Apple Rust slices (iOS/watchOS) need Xcode's xcrun, which does not
+      # exist on ubuntu-latest, so that cross-compile lives only in the macOS
+      # Apple Watch workflow (.github/workflows/apple-watch.yml). On Linux we
+      # verify the Android/Kotlin side instead.
+      - name: Mobile shell — Android/Kotlin bindings, host tests, debug APK
         run: |
-          nix develop .#mobile --command bash -lc 'set -euo pipefail; SKIP_XCFRAMEWORK=1 scripts/build-ios-ffi.sh'
+          nix develop .#mobile --command bash -lc '
+            set -euo pipefail
+            cd mobile
+            ./gradlew --no-daemon :bindings:buildBindings
+            ./gradlew --no-daemon :bindings:testAndroidHostTest :android:assembleDebug
+          '
