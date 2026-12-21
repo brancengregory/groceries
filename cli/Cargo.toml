@@ -19,6 +19,7 @@ domain = { workspace = true }
 ffi = { path = "../ffi" }
 futures-util = { workspace = true }
 ports = { workspace = true }
+qrcode = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }

@@ -401,6 +401,23 @@ button:disabled {
   background: var(--ds-color-surface);
 }
 
+.qr {
+  display: block;
+  align-self: center;
+  width: 240px;
+  height: 240px;
+  max-width: 100%;
+  padding: var(--ds-space-2);
+  background: #ffffff;
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  image-rendering: pixelated;
+}
+
+.qr[hidden] {
+  display: none;
+}
+
 .hint {
   color: var(--ds-color-text-muted);
   font-size: var(--ds-font-size-sm);

@@ -10,7 +10,7 @@ use std::io::Write;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use axum::extract::{Form, Path, Request, State};
+use axum::extract::{Form, Path, Query, Request, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::sse::{Event, KeepAlive, Sse};
@@ -19,6 +19,8 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use demo_ffi::{GroceryApp, GroceryError, GroceryItemRecord};
 use futures_util::stream::{self, Stream};
+use qrcode::QrCode;
+use qrcode::render::svg;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::sync::broadcast;
@@ -70,6 +72,7 @@ pub async fn serve(
         .route("/api/host", post(api_host))
         .route("/api/join", post(api_join))
         .route("/api/stop", post(api_stop))
+        .route("/api/qr.svg", get(api_qr_svg))
         .route("/static/design-system/tokens.css", get(design_tokens_css))
         .route("/static/app.css", get(app_css))
         .route("/static/design-system/fonts/{*file}", get(design_font))
@@ -154,14 +157,25 @@ struct LoginRequest {
     passcode: String,
 }
 
+fn login_accepted(passcode: &str, invite: Option<&str>, submitted: &str) -> bool {
+    if submitted == passcode {
+        return true;
+    }
+    let Some(invite) = invite else {
+        return false;
+    };
+    let invite = invite.trim();
+    !invite.is_empty() && submitted.trim() == invite
+}
+
 async fn login(State(state): State<AppState>, Form(request): Form<LoginRequest>) -> Response {
     let Some(expected) = state.passcode.as_deref() else {
         return Redirect::to("/").into_response();
     };
-    if request.passcode != expected {
+    if !login_accepted(expected, state.invite.as_deref(), &request.passcode) {
         return (
             StatusCode::UNAUTHORIZED,
-            login_page(Some("Incorrect passcode. Try again.")),
+            login_page(Some("Incorrect passcode or invite code. Try again.")),
         )
             .into_response();
     }
@@ -214,11 +228,11 @@ fn login_page(error: Option<&str>) -> Html<String> {
     <section class="panel login-panel">
       <header>
         <h1>groceries</h1>
-        <p class="subtitle">Enter the passcode to open this shared list.</p>
+        <p class="subtitle">Enter the passcode or the shared list invite code to open this shared list.</p>
       </header>
       {error_html}
       <form class="login-form" method="post" action="/login">
-        <label for="passcode">Passcode</label>
+        <label for="passcode">Passcode or invite code</label>
         <input id="passcode" name="passcode" type="password" autocomplete="current-password" autofocus required>
         <button class="primary" type="submit">Unlock</button>
       </form>
@@ -239,6 +253,7 @@ fn escape_html(value: &str) -> String {
         .replace('\'', "&#39;")
 }
 
+#[derive(Debug)]
 struct ApiError {
     status: StatusCode,
     message: String,
@@ -510,6 +525,44 @@ async fn api_join(
     Ok(Json(value))
 }
 
+const MAX_QR_TEXT_BYTES: usize = 1000;
+const QR_SIZE_PX: u32 = 240;
+
+#[derive(Debug, Deserialize)]
+struct QrQuery {
+    text: String,
+}
+
+fn render_qr_svg(text: &str) -> Result<String, String> {
+    let code = QrCode::new(text.as_bytes())
+        .map_err(|error| format!("could not encode QR code: {error}"))?;
+    Ok(code
+        .render::<svg::Color>()
+        .min_dimensions(QR_SIZE_PX, QR_SIZE_PX)
+        .quiet_zone(true)
+        .dark_color(svg::Color("#000000"))
+        .light_color(svg::Color("#ffffff"))
+        .build())
+}
+
+async fn api_qr_svg(Query(query): Query<QrQuery>) -> Result<Response, ApiError> {
+    if query.text.trim().is_empty() {
+        return Err(ApiError::bad("QR text must not be empty"));
+    }
+    if query.text.len() > MAX_QR_TEXT_BYTES {
+        return Err(ApiError::bad("QR text is too long"));
+    }
+    let svg = render_qr_svg(&query.text).map_err(ApiError::bad)?;
+    let mut response = svg.into_response();
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("image/svg+xml; charset=utf-8"),
+    );
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    Ok(response)
+}
+
 async fn api_stop(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
     let invite = state.invite.clone();
     let value = run_blocking(Arc::clone(&state.app), move |app| {
@@ -576,6 +629,7 @@ const INDEX_HTML: &str = r##"<!doctype html>
           <button id="invite-copy-btn" class="copy-btn" type="button">Copy</button>
         </div>
         <input id="invite-value" type="text" readonly>
+        <img id="invite-qr" class="qr" alt="QR code for the shared list invite" width="240" height="240" hidden>
       </div>
       <div class="row-line">
         <button id="host-btn" type="button">Host this list</button>
@@ -587,6 +641,7 @@ const INDEX_HTML: &str = r##"<!doctype html>
           <button id="copy-btn" class="copy-btn" type="button">Copy</button>
         </div>
         <input id="ticket-value" type="text" readonly>
+        <img id="ticket-qr" class="qr" alt="QR code for the host ticket" width="240" height="240" hidden>
       </div>
       <div class="row-line">
         <input id="join-input" type="text" placeholder="Paste a host ticket…" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -616,6 +671,8 @@ const INDEX_HTML: &str = r##"<!doctype html>
     const ticketValueEl = document.getElementById('ticket-value');
     const inviteBoxEl = document.getElementById('invite-box');
     const inviteValueEl = document.getElementById('invite-value');
+    const inviteQrEl = document.getElementById('invite-qr');
+    const ticketQrEl = document.getElementById('ticket-qr');
     const stopBtnEl = document.getElementById('stop-btn');
     const hostBtnEl = document.getElementById('host-btn');
     const joinBtnEl = document.getElementById('join-btn');
@@ -673,6 +730,23 @@ const INDEX_HTML: &str = r##"<!doctype html>
       render();
     }
 
+    function renderQr(imgEl, code) {
+      const value = code.trim();
+      if (!value) {
+        imgEl.hidden = true;
+        if (imgEl.dataset.code) {
+          imgEl.removeAttribute('src');
+          delete imgEl.dataset.code;
+        }
+        return;
+      }
+      imgEl.hidden = false;
+      if (imgEl.dataset.code !== code) {
+        imgEl.dataset.code = code;
+        imgEl.src = '/api/qr.svg?text=' + encodeURIComponent(code);
+      }
+    }
+
     function render() {
       const checked = items.filter((item) => item.checked).length;
       countsEl.textContent = `${items.length} total · ${checked} checked`;
@@ -689,6 +763,8 @@ const INDEX_HTML: &str = r##"<!doctype html>
       if (ticket && ticketValueEl.value !== ticket) {
         ticketValueEl.value = ticket;
       }
+      renderQr(inviteQrEl, invite);
+      renderQr(ticketQrEl, ticket);
 
       const listKey = items
         .map((item) => `${item.id}\u0000${item.name}\u0000${item.checked ? '1' : '0'}`)
@@ -922,8 +998,82 @@ mod tests {
         let page = login_page(Some("bad pass")).0;
         assert!(page.contains("action=\"/login\""));
         assert!(page.contains("name=\"passcode\""));
+        assert!(page.contains("Passcode or invite code"));
         assert!(page.contains("/static/app.css"));
         assert!(page.contains("/static/design-system/tokens.css"));
         assert!(page.contains("bad pass"));
+    }
+
+    #[test]
+    fn login_accepts_passcode_or_invite() {
+        let invite = "groceries-invite-v1:{\"list_id\":\"abc\"}";
+        assert!(login_accepted("secret", Some(invite), "secret"));
+        assert!(login_accepted("secret", Some(invite), invite));
+        assert!(login_accepted(
+            "secret",
+            Some(&format!("  {invite}\n")),
+            &format!("\t{invite} ")
+        ));
+        assert!(login_accepted("secret", None, "secret"));
+        assert!(!login_accepted("secret", Some(invite), "wrong"));
+        assert!(!login_accepted("secret", None, invite));
+        assert!(!login_accepted("secret", Some("  "), ""));
+        assert!(!login_accepted("secret", Some(""), ""));
+    }
+
+    #[test]
+    fn qr_svg_is_self_contained_and_fits_invite() {
+        let invite = demo_ffi::create_invite_code(demo_ffi::SharedListProfile {
+            list_id: "d2dcc6d7-4a9e-4aed-8ec0-c7e1c3f0a8c5".to_owned(),
+            secret: "s".repeat(64),
+            anchor_ticket: "t".repeat(260),
+        })
+        .expect("invite should encode");
+        assert!(invite.len() >= 425);
+        let svg = render_qr_svg(&invite).expect("invite should fit in a QR code");
+        assert!(svg.starts_with("<?xml"));
+        assert!(svg.contains("<svg xmlns=\"http://www.w3.org/2000/svg\""));
+        assert!(svg.contains("</svg>"));
+        assert!(svg.contains("fill=\"#000000\""));
+        assert!(svg.contains("fill=\"#ffffff\""));
+        assert!(!svg.contains("href"));
+        assert!(!svg.contains("url("));
+        assert!(!svg.contains("<script"));
+        assert!(!svg.contains("<image"));
+    }
+
+    #[tokio::test]
+    async fn qr_endpoint_returns_svg() {
+        let response = api_qr_svg(Query(QrQuery {
+            text: "groceries-invite-v1:{}".to_owned(),
+        }))
+        .await
+        .expect("QR should render");
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers().get(header::CONTENT_TYPE).unwrap(),
+            "image/svg+xml; charset=utf-8"
+        );
+        let body = axum::body::to_bytes(response.into_body(), 1024 * 1024)
+            .await
+            .unwrap();
+        let text = String::from_utf8(body.to_vec()).unwrap();
+        assert!(text.contains("<svg"));
+    }
+
+    #[tokio::test]
+    async fn qr_endpoint_rejects_empty_and_oversized_text() {
+        for text in [
+            String::new(),
+            "   ".to_owned(),
+            "a".repeat(MAX_QR_TEXT_BYTES + 1),
+        ] {
+            let Err(error) = api_qr_svg(Query(QrQuery { text })).await else {
+                panic!("should reject text");
+            };
+            assert_eq!(error.status, StatusCode::BAD_REQUEST);
+        }
+        let edge = "a".repeat(MAX_QR_TEXT_BYTES);
+        assert!(api_qr_svg(Query(QrQuery { text: edge })).await.is_ok());
     }
 }

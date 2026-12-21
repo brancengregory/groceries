@@ -138,10 +138,13 @@ Behaviour:
   - expose invite in authenticated web state/UI so phones can copy it to pair
     native apps.
 - Passcode auth: when set, `/` shows a token-styled login page, `POST /login`
-  form field `passcode` sets an HttpOnly SameSite=Lax session cookie; `/api/*`
+  form field `passcode` accepts the passcode or the trimmed shared-list invite
+  code and sets an HttpOnly SameSite=Lax session cookie; `/api/*`
   requires the cookie (401 JSON otherwise); static CSS/fonts remain public.
   When unset, behave as today.
-- Keep `/api/events` SSE and existing design-system UI; add invite display.
+- Keep `/api/events` SSE and existing design-system UI; add invite display
+  with a scannable QR code rendered server-side at `/api/qr.svg?text=...`;
+  the Sync panel also shows a QR code for the host ticket.
 
 ### Anchor / iroh A
 - `IrohTransport::with_identity(path)` and
