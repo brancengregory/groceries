@@ -118,6 +118,24 @@ Testing with Gemini additionally requires the Connected Apps Platform developer
 preview and a Play app bundle on a testing track; the open-source AppFunctions
 testing agent can be used locally without Play.
 
+## Testing on iPhone + Apple Watch
+
+TestFlight builds come from `.github/workflows/release-ios.yml`, which archives
+the iOS app on GitHub's arm64 macOS runner, signs it, and uploads it to App
+Store Connect. It requires a paid Apple Developer Program membership and an
+App Store Connect app record for `com.example.demokit`; a free Apple ID cannot
+sign a TestFlight build. The secrets it expects are listed in
+`docs/ios-release.md`.
+
+Trigger a build by pushing a `v*` tag or from the Actions tab (Run workflow,
+optional build number). Once Apple has processed the upload, testers install
+the build from TestFlight. The watch app is embedded in the iPhone app and is
+installed from the iPhone **Watch** app, not from TestFlight on its own.
+
+`docs/ios-release.md` covers the one-time App Store Connect setup, how to
+produce each secret, tester steps, and the watch app requirement (watchOS 10+, a
+paired Apple Watch).
+
 ## Inherited shell notes
 
 - `flake.nix`, `flake.lock`, `scripts/build-ffi.sh`, and
