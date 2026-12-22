@@ -3,14 +3,15 @@ import AppIntents
 /// Zero-setup Siri phrases for the grocery intents. Apple requires every phrase
 /// to include `\(.applicationName)` (the app's display name, "groceries").
 /// Declared in the app target because App Shortcuts only register from there.
+/// The interpolated `\.$item` has to be an App Entity parameter, not a String.
 struct GroceriesShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: AddGroceryItemIntent(),
             phrases: [
-                "Add \(\.$itemName) to \(.applicationName)",
-                "Add \(\.$itemName) to my \(.applicationName) list",
-                "Put \(\.$itemName) on my \(.applicationName) list",
+                "Add \(\.$item) to \(.applicationName)",
+                "Add \(\.$item) to my \(.applicationName) list",
+                "Put \(\.$item) on my \(.applicationName) list",
             ],
             shortTitle: "Add to groceries",
             systemImageName: "cart.badge.plus"
@@ -18,8 +19,8 @@ struct GroceriesShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: CheckOffGroceryItemIntent(),
             phrases: [
-                "Check off \(\.$itemName) in \(.applicationName)",
-                "Check off \(\.$itemName) on my \(.applicationName) list",
+                "Check off \(\.$item) in \(.applicationName)",
+                "Check off \(\.$item) on my \(.applicationName) list",
             ],
             shortTitle: "Check off in groceries",
             systemImageName: "checkmark.circle"

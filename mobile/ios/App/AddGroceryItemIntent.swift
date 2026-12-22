@@ -6,6 +6,10 @@
 // StoreListener persists the snapshot and refreshes the visible list at once,
 // so there is no App Group snapshot handoff or second Rust instance.
 //
+// The item parameter is a `GroceryItemEntity` rather than a `String` because
+// App Shortcut phrases only accept entity or enum parameters
+// (mobile/ios/App/GroceryItemEntity.swift).
+//
 // Compiled as part of the Groceries target in mobile/ios/project.yml.
 
 import AppIntents
@@ -18,20 +22,20 @@ struct AddGroceryItemIntent: AppIntent {
     static let openAppWhenRun = false
 
     @Parameter(title: "Item")
-    var itemName: String
+    var item: GroceryItemEntity
 
     init() {}
 
-    init(itemName: String) {
-        self.itemName = itemName
+    init(item: GroceryItemEntity) {
+        self.item = item
     }
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Add \(\.$itemName) to groceries")
+        Summary("Add \(\.$item) to groceries")
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let trimmed = itemName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = item.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             return .result(dialog: "Type an item name to add it to groceries.")
         }
@@ -49,20 +53,20 @@ struct CheckOffGroceryItemIntent: AppIntent {
     static let openAppWhenRun = false
 
     @Parameter(title: "Item")
-    var itemName: String
+    var item: GroceryItemEntity
 
     init() {}
 
-    init(itemName: String) {
-        self.itemName = itemName
+    init(item: GroceryItemEntity) {
+        self.item = item
     }
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Check off \(\.$itemName) in groceries")
+        Summary("Check off \(\.$item) in groceries")
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let trimmed = itemName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = item.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             return .result(dialog: "Type an item name to check off in groceries.")
         }
