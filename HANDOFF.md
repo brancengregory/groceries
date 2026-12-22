@@ -25,7 +25,7 @@ Fork the working cross-platform Hello World shell (core + ffi via UniFFI + deskt
  * UI Surfaces:
    * Desktop (desktop/): GPUI window subscribing to store updates.
    * Mobile (mobile/shared/src/commonMain/kotlin/ui/): Shared Compose Multiplatform screens hosted by thin android/ and ios/ shells.
-   * Apple Extensions (mobile/ios/): Native Swift AppIntents and WatchApp stubs wired straight to UniFFI.
+   * iOS App (mobile/ios/): Native SwiftUI shell, Swift AppIntents in the main app target (driven through the shared KMP session), and a WatchApp stub.
 > Important Constraint for Agents: Do not touch the flake.nix / devShell toolchain or the existing UniFFI build scripts unless a new crate requires a workspace member entry. Keep loro.rs and iroh.rs isolated inside adapters/ with zero feature flags.
 > 
 ## 2. Target Workspace Layout
@@ -44,7 +44,7 @@ Fork the working cross-platform Hello World shell (core + ffi via UniFFI + deskt
 └── mobile/
     ├── shared/                # KMP + Compose Multiplatform (App.kt, StateFlow ViewModel)
     ├── android/               # Thin Android shell (loads .so + embeds App())
-    └── ios/                   # Thin iOS shell (App/, WatchApp/ stub, Intents/ stub)
+    └── ios/                   # Thin iOS shell (App/ with in-app App Intents, WatchApp/ stub)
 
 ## 3. Parallel Execution Plan (Subagent Delegation)
 Execute Phase 1 sequentially to lock down the contracts. Once Phase 1 compiles, spawn the Phase 2 subagents in parallel, followed by Phase 3 subagents in parallel.
@@ -107,5 +107,5 @@ After Phase 2 merges and ffi is wired to the real loro.rs + iroh.rs adapters, ru
 ## 5. Follow-On Milestones (Out of Scope for This Handoff)
 Once the above criteria pass:
  * Run the cli headless peer on your NixOS server (orbital) for always-on sync and future Home Assistant todo integration.
- * Wire mobile/ios/Intents/ (AddGroceryItemIntent, CheckOffItemIntent) via Swift AppIntents directly into the UniFFI GroceryApp bindings.
+ * Wire Siri/App Intents in mobile/ios/App/ (AddGroceryItemIntent, CheckOffGroceryItemIntent) into the live shared KMP session, with App Shortcuts phrases for Siri.
  * Build the thin native SwiftUI WatchApp/ companion (WatchConnectivity or direct XCFramework).

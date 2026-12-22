@@ -88,7 +88,7 @@ jobs:
           done
           nix develop .#mobile --command bash -lc 'set +e; echo "in nix shell: SDKROOT=${SDKROOT:-unset} DEVELOPER_DIR=${DEVELOPER_DIR:-unset}"; echo "xcode-select: $(xcode-select -p 2>&1)"; /usr/bin/xcrun --sdk iphoneos --show-sdk-path 2>&1; echo "rc=$?"'
 
-      - name: Build Rust FFI, generate Xcode project, build watchOS + iOS + intents
+      - name: Generate Xcode project, build watchOS + iOS
         shell: bash
         run: |
           nix develop .#mobile --command bash -lc '
@@ -100,48 +100,31 @@ jobs:
             rustc --version
             rustup target list --installed
 
-            ./scripts/build-ios-ffi.sh
-
             # xcodebuild reads the process environment as build-setting
             # overrides, and the Nix stdenv exports a toolchain under exactly
             # those names (LD=ld makes Xcode skip the clang driver, so
             # "-Xlinker -objc_abi_version -Xlinker 2" reaches ld raw and dies
             # with `ld: -objc_abi_version '-Xlinker' not supported (expected 2)`).
-            # Scrub them once the Rust build is done; cargo needed them.
             unset SDKROOT LD CC CXX AR AS NM RANLIB STRIP OBJCOPY OBJDUMP SIZE STRINGS
             unset MACOSX_DEPLOYMENT_TARGET IPHONEOS_DEPLOYMENT_TARGET WATCHOS_DEPLOYMENT_TARGET
 
             (cd mobile/ios && xcodegen --spec project.yml)
 
-            xcodebuild -project mobile/ios/Demo.xcodeproj -list
+            xcodebuild -project mobile/ios/Groceries.xcodeproj -list
 
-            # build-ios-ffi.sh already produced the XCFramework and bindings;
-            # skip the watch target pre-build so Xcode does not rebuild them
-            # while compiling.
             xcodebuild \
-              -project mobile/ios/Demo.xcodeproj \
-              -scheme DemoWatchApp \
+              -project mobile/ios/Groceries.xcodeproj \
+              -scheme GroceriesWatchApp \
               -destination "generic/platform=watchOS Simulator" \
               -derivedDataPath mobile/ios/build \
               CODE_SIGNING_ALLOWED=NO \
-              SKIP_APPLE_FFI_BUILD=YES \
               build
 
             xcodebuild \
-              -project mobile/ios/Demo.xcodeproj \
-              -scheme DemoIntents \
+              -project mobile/ios/Groceries.xcodeproj \
+              -scheme Groceries \
               -destination "generic/platform=iOS Simulator" \
               -derivedDataPath mobile/ios/build \
               CODE_SIGNING_ALLOWED=NO \
-              SKIP_APPLE_FFI_BUILD=YES \
-              build
-
-            xcodebuild \
-              -project mobile/ios/Demo.xcodeproj \
-              -scheme Demo \
-              -destination "generic/platform=iOS Simulator" \
-              -derivedDataPath mobile/ios/build \
-              CODE_SIGNING_ALLOWED=NO \
-              SKIP_APPLE_FFI_BUILD=YES \
               build
           '

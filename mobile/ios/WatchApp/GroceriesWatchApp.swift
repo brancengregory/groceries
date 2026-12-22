@@ -10,7 +10,7 @@ import SwiftUI
 import WatchConnectivity
 
 @main
-struct DemoWatchApp: App {
+struct GroceriesWatchApp: App {
     var body: some Scene {
         WindowGroup {
             WatchRoot()

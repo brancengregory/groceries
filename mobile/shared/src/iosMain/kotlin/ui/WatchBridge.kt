@@ -45,16 +45,17 @@ fun watchAddItem(name: String): String? {
     }
     return runCatching { GroceryAppSession.app.addItem(trimmed) }
         .exceptionOrNull()
-        ?.let(::describeWatchError)
+        ?.let(::describeGroceryError)
 }
 
 /** Applies a check-off command from the watch; returns an error message or null on success. */
 fun watchToggleChecked(id: String): String? =
     runCatching { GroceryAppSession.app.toggleChecked(id) }
         .exceptionOrNull()
-        ?.let(::describeWatchError)
+        ?.let(::describeGroceryError)
 
-private fun describeWatchError(error: Throwable): String {
+/** Unwraps the short reason the Rust core carries for dialogs (watch and Siri). */
+internal fun describeGroceryError(error: Throwable): String {
     val raw = error.message?.takeIf { it.isNotBlank() } ?: "Could not update the list"
     return raw.removePrefix("message=").removePrefix("reason=")
 }

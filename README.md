@@ -23,7 +23,7 @@ boundary, and a headless CLI peer.
 │   ├── bindings/              # inherited OxiKT UniFFI binding module
 │   ├── shared/                # KMP + Compose Multiplatform UI + GroceryViewModel
 │   ├── android/               # thin Android shell
-│   └── ios/                   # thin iOS shell, WatchApp/ and Intents/ stubs
+│   └── ios/                   # thin iOS shell, WatchApp/ and in-app Siri/App Intents
 ├── scripts/                   # inherited UniFFI build scripts (leave untouched)
 ├── flake.nix / flake.lock     # inherited devShells (leave untouched)
 └── HANDOFF.md                 # handoff work plan
@@ -118,6 +118,30 @@ Testing with Gemini additionally requires the Connected Apps Platform developer
 preview and a Play app bundle on a testing track; the open-source AppFunctions
 testing agent can be used locally without Play.
 
+## iOS Siri / App Intents
+
+The iOS app target (`Groceries`) declares Swift App Intents in
+`mobile/ios/App/AddGroceryItemIntent.swift` plus a `GroceriesShortcuts`
+`AppShortcutsProvider` (`mobile/ios/App/GroceriesShortcuts.swift`) so Siri can
+edit the list without any shortcut setup:
+
+- `AddGroceryItemIntent` — adds an item ("Add apples to groceries").
+- `CheckOffGroceryItemIntent` — checks off an item by name ("Check off milk in groceries").
+
+The intents live in the main app target because App Shortcuts can only be
+declared there, and intents declared in the app run in its process. They call
+Kotlin helpers in `mobile/shared/src/iosMain/kotlin/ui/SiriIntentsBridge.kt`
+that mutate the live `GroceryAppSession`; the Compose `GroceryViewModel`'s
+`StoreListener` persists the snapshot and refreshes the list immediately, so
+there is no App Group container, no extension target, and no second Rust core.
+The watch companion (`GroceriesWatchApp`) stays a pure SwiftUI shell that
+mirrors the phone's list over WatchConnectivity.
+
+The Xcode project is generated with `xcodegen --spec mobile/ios/project.yml`
+into `mobile/ios/Groceries.xcodeproj`, with schemes `Groceries` (iOS) and
+`GroceriesWatchApp` (watchOS). The KMP `Shared` framework pulls in the Rust core
+through OxiKT's cargo integration; the app no longer links `DemoFFI.xcframework`.
+
 ## Testing on iPhone + Apple Watch
 
 TestFlight builds come from `.github/workflows/release-ios.yml`, which archives
@@ -138,12 +162,12 @@ paired Apple Watch).
 
 ## Inherited shell notes
 
-- `flake.nix`, `flake.lock`, `scripts/build-ffi.sh`, and
-  `scripts/build-ios-ffi.sh` are inherited verbatim and must not be edited for
-  application work. The FFI library name (`demo_ffi`), Swift module names
-  (`DemoFFI` / `DemoFFIFFI`), and mobile package (`com.example.demokit`) are
-  kept matching those scripts. Display names and user-facing copy say
-  **groceries**.
+- `flake.nix`, `flake.lock`, `scripts/build-ffi.sh`,
+  `scripts/build-ios-ffi.sh`, and `scripts/xcode-build-ffi.sh` are inherited
+  verbatim and must not be edited for application work. The FFI library name
+  (`demo_ffi`), Swift module names (`DemoFFI` / `DemoFFIFFI`), and mobile
+  package/bundle identifiers (`com.example.demokit`) are kept matching those
+  scripts. Display names and user-facing copy say **groceries**.
 - Enter the inherited toolchain with `nix develop` (desktop/tests) or
   `nix develop .#mobile` (Kotlin/Android/Gradle). `cargo` is not on the bare
   host PATH.
@@ -162,5 +186,8 @@ $ ./gradlew --no-daemon :bindings:buildBindings
 $ ./gradlew --no-daemon :bindings:testAndroidHostTest :android:assembleDebug
 ```
 
-Desktop window opening and iOS compilation/XCFramework generation require a
-graphical session and macOS with Xcode respectively.
+Desktop window opening and iOS compilation require a graphical session and
+macOS with Xcode respectively. The iOS CI build in
+`.github/workflows/apple-watch.yml` generates `Groceries.xcodeproj` and builds
+the `GroceriesWatchApp` and `Groceries` schemes with
+`CODE_SIGNING_ALLOWED=NO`.

@@ -2,7 +2,7 @@ import Shared
 import SwiftUI
 
 @main
-struct DemoApp: App {
+struct GroceriesApp: App {
     @AppStorage("groceries-theme") private var themeMode = "system"
 
     private var preferredScheme: ColorScheme? {
