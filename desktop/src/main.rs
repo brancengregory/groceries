@@ -501,36 +501,33 @@ impl GroceryApp {
         cx.notify();
     }
 
-    fn status_badge(
-        &self,
-        theme: &Theme,
-        label: &'static str,
-        text_color: u32,
-        background: u32,
-    ) -> gpui::Div {
+    fn status_badge(&self, label: &'static str, color: u32) -> gpui::Div {
         div()
-            .px(px(theme::SPACE_2))
-            .py(px(theme::SPACE_1))
-            .rounded(px(theme::RADIUS_FULL))
-            .border_1()
-            .border_color(rgb(theme.border))
-            .bg(rgb(background))
-            .text_color(rgb(text_color))
+            .flex()
+            .items_center()
+            .gap(px(theme::SPACE_1))
+            .text_color(rgb(color))
             .text_size(px(theme::FONT_SIZE_XS))
             .font_family(theme::BODY_FONT)
-            .font_weight(FontWeight::BOLD)
+            .font_weight(FontWeight::MEDIUM)
+            .child(
+                div()
+                    .size(px(6.0))
+                    .rounded(px(theme::RADIUS_FULL))
+                    .bg(rgb(color)),
+            )
             .child(label)
     }
 
     fn focus_ring(theme: &Theme) -> impl FnOnce(gpui::StyleRefinement) -> gpui::StyleRefinement {
         let gap = rgb(theme.bg);
-        let ring = rgb(theme.text);
+        let ring = rgb(theme.focus);
         move |style| {
-            // 3px ring with a 2px gap, matching the design-system focus token.
+            // 2px ring with a 2px gap, matching the design-system focus token.
             style
                 .border_2()
                 .border_color(gap)
-                .ring(px(3.0))
+                .ring(px(2.0))
                 .ring_color(ring)
         }
     }
@@ -572,13 +569,13 @@ impl Render for GroceryApp {
         let item_count = self.items.len();
         let checked_count = self.items.iter().filter(|item| item.checked).count();
         let status_label = self.sync_status.label();
-        let (status_text, status_bg) = match self.sync_status {
-            SyncStatus::Idle => (theme.text_muted, theme.raised),
+        let status_color = match self.sync_status {
+            SyncStatus::Idle => theme.text_muted,
             SyncStatus::StartingHost | SyncStatus::Joining | SyncStatus::ConnectingShared => {
-                (theme.warning, theme.raised)
+                theme.warning
             }
             SyncStatus::Hosting { .. } | SyncStatus::Joined | SyncStatus::SharedList => {
-                (theme.success, theme.raised)
+                theme.success
             }
         };
         let syncing_label = if self.syncing {
@@ -604,9 +601,9 @@ impl Render for GroceryApp {
         let linked_badge = self
             .shared_list_invite
             .as_ref()
-            .map(|_| self.status_badge(&theme, "Shared list linked", theme.success, theme.raised));
+            .map(|_| self.status_badge("Shared list linked", theme.success));
         let theme_label = match self.theme_mode {
-            ThemeMode::System => "Theme: System",
+            ThemeMode::System => "Theme: Auto",
             ThemeMode::Dark => "Theme: Dark",
             ThemeMode::Light => "Theme: Light",
         };
@@ -621,7 +618,7 @@ impl Render for GroceryApp {
         let input_border = if self.action_error.is_some() {
             theme.danger
         } else {
-            theme.border
+            theme.control
         };
 
         let add_button = action_button("add-button", "Add", ButtonKind::Primary, true, &theme)
@@ -745,7 +742,8 @@ impl Render for GroceryApp {
                             .rounded(px(theme::RADIUS_MD))
                             .border_1()
                             .border_color(rgb(input_border))
-                            .bg(rgb(theme.raised))
+                            .bg(rgb(theme.surface))
+                            .shadow(theme::field_inset_shadow(&theme))
                             .focus_visible(Self::focus_ring(&theme)),
                     )
                     .child(add_button),
@@ -780,7 +778,9 @@ impl Render for GroceryApp {
                     .overflow_y_scroll()
                     .flex()
                     .flex_col()
-                    .gap(px(theme::SPACE_2))
+                    .border_1()
+                    .border_color(rgb(theme.control))
+                    .bg(rgb(theme.surface))
                     .when(item_count == 0, |list| {
                         list.child(
                             div()
@@ -802,9 +802,8 @@ impl Render for GroceryApp {
                     .p(px(theme::SPACE_4))
                     .rounded(px(theme::RADIUS_LG))
                     .border_1()
-                    .border_color(rgb(theme.border))
+                    .border_color(rgb(theme.control))
                     .bg(rgb(theme.surface))
-                    .shadow(theme::shadow_sm())
                     .child(
                         div()
                             .flex()
@@ -817,7 +816,7 @@ impl Render for GroceryApp {
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .child("Sync"),
                             )
-                            .child(self.status_badge(&theme, status_label, status_text, status_bg))
+                            .child(self.status_badge(status_label, status_color))
                             .child(
                                 div()
                                     .ml_auto()
@@ -848,7 +847,7 @@ impl Render for GroceryApp {
                             .p(px(theme::SPACE_3))
                             .rounded(px(theme::RADIUS_LG))
                             .border_1()
-                            .border_color(rgb(theme.border))
+                            .border_color(rgb(theme.hairline))
                             .bg(rgb(theme.bg))
                             .child(
                                 div()
@@ -884,8 +883,9 @@ impl Render for GroceryApp {
                                             .py(px(theme::SPACE_3))
                                             .rounded(px(theme::RADIUS_MD))
                                             .border_1()
-                                            .border_color(rgb(theme.border))
-                                            .bg(rgb(theme.raised))
+                                            .border_color(rgb(theme.control))
+                                            .bg(rgb(theme.surface))
+                                            .shadow(theme::field_inset_shadow(&theme))
                                             .focus_visible(Self::focus_ring(&theme)),
                                     )
                                     .child(connect_shared_button),
@@ -901,9 +901,8 @@ impl Render for GroceryApp {
                                 .p(px(theme::SPACE_3))
                                 .rounded(px(theme::RADIUS_LG))
                                 .border_1()
-                                .border_color(rgb(theme.border))
+                                .border_color(rgb(theme.hairline))
                                 .bg(rgb(theme.bg))
-                                .shadow(theme::shadow_md())
                                 .child(
                                     div()
                                         .flex()
@@ -964,8 +963,9 @@ impl Render for GroceryApp {
                                     .py(px(theme::SPACE_3))
                                     .rounded(px(theme::RADIUS_MD))
                                     .border_1()
-                                    .border_color(rgb(theme.border))
-                                    .bg(rgb(theme.bg))
+                                    .border_color(rgb(theme.control))
+                                    .bg(rgb(theme.surface))
+                                    .shadow(theme::field_inset_shadow(&theme))
                                     .focus_visible(Self::focus_ring(&theme)),
                             )
                             .child(join_button),
@@ -997,7 +997,11 @@ fn item_row(
         .justify_center()
         .rounded(px(theme::RADIUS_MD))
         .border_2()
-        .border_color(rgb(if checked { theme.primary } else { theme.border }))
+        .border_color(rgb(if checked {
+            theme.primary
+        } else {
+            theme.control
+        }))
         .bg(rgb(if checked {
             theme.primary
         } else {
@@ -1049,6 +1053,8 @@ fn item_row(
         .min_w(px(0.))
         .truncate()
         .cursor_pointer()
+        .font_family(theme::DISPLAY_FONT)
+        .font_weight(FontWeight::SEMIBOLD)
         .text_size(px(theme::FONT_SIZE_MD))
         .when(checked, |label| {
             label
@@ -1066,13 +1072,16 @@ fn item_row(
         .flex()
         .items_center()
         .gap(px(theme::SPACE_3))
-        .px(px(theme::SPACE_3))
-        .py(px(theme::SPACE_2))
-        .rounded(px(theme::RADIUS_LG))
-        .border_1()
-        .border_color(rgb(theme.border))
-        .bg(rgb(if checked { theme.surface } else { theme.raised }))
-        .shadow(theme::shadow_sm())
+        .px(px(theme::SPACE_4))
+        .py(px(theme::SPACE_3))
+        .border_b_1()
+        .border_color(rgb(theme.hairline))
+        .bg(rgb(if checked {
+            theme.surface_pressed
+        } else {
+            theme.surface
+        }))
+        .hover(move |style| style.bg(rgb(theme.surface_hover)))
         .child(checkbox)
         .child(label)
         .child(up_button)
@@ -1093,6 +1102,7 @@ fn action_button(
     enabled: bool,
     theme: &Theme,
 ) -> Stateful<Div> {
+    let is_primary = kind == ButtonKind::Primary;
     let (background, hover_background, active_background, text_color, border_color) = match kind {
         ButtonKind::Primary => (
             theme.primary,
@@ -1104,17 +1114,22 @@ fn action_button(
         ButtonKind::Secondary => (
             theme.button_bg,
             theme.button_hover,
-            theme.overlay,
+            theme.surface_pressed,
             theme.text,
-            theme.border,
+            theme.control,
         ),
         ButtonKind::Danger => (
-            theme.danger_bg,
-            theme.danger_bg,
-            theme.danger_bg,
+            theme.surface,
+            theme.surface_hover,
+            theme.surface_pressed,
             theme.danger,
             theme.danger,
         ),
+    };
+    let shadow = if is_primary {
+        theme::shadow_halo(theme)
+    } else {
+        theme::shadow_ledge(theme)
     };
     div()
         .id(id)
@@ -1127,7 +1142,8 @@ fn action_button(
         .border_1()
         .border_color(rgb(border_color))
         .bg(rgb(background))
-        .text_size(px(theme::FONT_SIZE_MD))
+        .shadow(shadow)
+        .text_size(px(theme::FONT_SIZE_XS))
         .font_family(theme::BODY_FONT)
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(rgb(text_color))
@@ -1137,7 +1153,7 @@ fn action_button(
                 .hover(move |style| style.bg(rgb(hover_background)))
                 .active(move |style| style.bg(rgb(active_background)))
         })
-        .when(!enabled, |button| button.opacity(0.4))
+        .when(!enabled, |button| button.opacity(theme::DISABLED_OPACITY))
         .child(label)
 }
 
@@ -1149,14 +1165,15 @@ fn icon_button(
 ) -> Stateful<Div> {
     div()
         .id(id)
-        .size_7()
+        .size(px(theme::SPACE_6))
         .flex()
         .items_center()
         .justify_center()
         .rounded(px(theme::RADIUS_MD))
         .border_1()
-        .border_color(rgb(theme.border))
+        .border_color(rgb(theme.control))
         .bg(rgb(theme.button_bg))
+        .shadow(theme::shadow_ledge(theme))
         .text_size(px(theme::FONT_SIZE_SM))
         .font_family(theme::BODY_FONT)
         .text_color(rgb(theme.text))
@@ -1164,9 +1181,9 @@ fn icon_button(
             button
                 .cursor_pointer()
                 .hover(move |style| style.bg(rgb(theme.button_hover)))
-                .active(move |style| style.bg(rgb(theme.overlay)))
+                .active(move |style| style.bg(rgb(theme.surface_pressed)))
         })
-        .when(!enabled, |button| button.opacity(0.35))
+        .when(!enabled, |button| button.opacity(theme::DISABLED_OPACITY))
         .child(label)
 }
 
@@ -1178,10 +1195,9 @@ fn error_bar(message: &str, theme: &Theme) -> impl IntoElement + use<> {
         .rounded(px(theme::RADIUS_LG))
         .border_1()
         .border_color(rgb(theme.danger))
-        .bg(rgb(theme.danger_bg))
+        .bg(rgb(theme.surface))
         .text_size(px(theme::FONT_SIZE_SM))
         .text_color(rgb(theme.danger))
-        .shadow(theme::shadow_sm())
         .child(message.to_owned())
 }
 

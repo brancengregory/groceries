@@ -35,106 +35,111 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* Design system tokens — current decisions */
+/* ============================================================================
+   Paper / Lamplight design tokens
+   Light ("Paper"): ink on warm paper, Pantone-coated anchors. Default theme.
+   Dark ("Lamplight"): paper-coloured ink on dark stock.
+   Sharp 0px corners, hard edges only. No blurred shadows anywhere.
+   ============================================================================ */
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* Warm neutral primitives — split: pure neutral × ink & paper */
+  /* Pantone Plus Solid Coated anchors: sRGB approximations from
+     bitandblack-colorpalette. The physical chip is the truth for print; these
+     hexes exist so screens can point at the same ink.
+     Old grading-palette names (ink, paper, red, orange, ochre, green, blue,
+     plum) are kept for app compatibility; the palette is extended with the
+     remaining coated anchors below. */
+  --ds-color-ink: #31261c;        /* PANTONE Black 4 C */
+  --ds-color-paper: #e4d0a5;      /* PANTONE 7500 C */
+  --ds-color-red: #d3162c;        /* PANTONE 186 C */
+  --ds-color-orange: #e46a2d;     /* PANTONE 7578 C */
+  --ds-color-ochre: #bd8b20;      /* PANTONE 7556 C */
+  --ds-color-green: #2d6f4f;      /* PANTONE 555 C */
+  --ds-color-blue: #1b6394;       /* PANTONE 653 C */
+  --ds-color-plum: #693374;       /* PANTONE 7663 C */
+  --ds-color-teal: #007581;       /* PANTONE 7474 C */
+  --ds-color-rose: #ae4073;       /* PANTONE 7647 C */
+  --ds-color-brown: #9e552a;      /* PANTONE 7516 C */
+  --ds-color-gray: #85776f;       /* PANTONE Warm Gray 9 C */
+  --ds-color-vermilion: #da5e00;  /* PANTONE 717 C */
+  --ds-color-flag-red: #f82b34;   /* PANTONE 1788 C */
+
+  /* Warm neutral ramp, 12 steps. 800 is Black 4 C, 300 is 7527 C,
+     400 is Warm Gray 4 C, 500 is Warm Gray 8 C, 600 is 405 C. */
   --ds-color-neutral-0: #fffdf7;
-  --ds-color-neutral-50: #f9f6f1;
-  --ds-color-neutral-100: #f6f1e9;
-  --ds-color-neutral-150: #f3efe9;
-  --ds-color-neutral-200: #ebe6dd;
-  --ds-color-neutral-300: #d4cdc3;
-  --ds-color-neutral-400: #b4aea4;
-  --ds-color-neutral-500: #8b857b;
-  --ds-color-neutral-600: #5f5b55;
-  --ds-color-neutral-700: #49453f;
-  --ds-color-neutral-750: #403c37;
-  --ds-color-neutral-800: #2d2a27;
-  --ds-color-neutral-900: #1f1d1a;
-  --ds-color-neutral-950: #141312;
-
-  /* Semantic color — dark (default) */
-  --ds-color-bg: var(--ds-color-neutral-950);
-  --ds-color-surface: var(--ds-color-neutral-900);
-  --ds-color-raised: var(--ds-color-neutral-800);
-  --ds-color-overlay: var(--ds-color-neutral-750);
-  --ds-color-border: var(--ds-color-neutral-700);
-  --ds-color-text: var(--ds-color-neutral-100);
-  --ds-color-text-muted: var(--ds-color-neutral-400);
-
-  /* Color grading palette — apps pick their primary from these hues */
-  --ds-color-ink: #161311;
-  --ds-color-paper: #eae0cf;
-  --ds-color-red: #c1121f;
-  --ds-color-orange: #d9622b;
-  --ds-color-ochre: #d9a441;
-  --ds-color-green: #2f7d5b;
-  --ds-color-blue: #2c5f8a;
-  --ds-color-plum: #6e3b7a;
-
-  /* Status colors — tuned to grading palette (theme-aware) */
-  --ds-color-success: #5db890;
-  --ds-color-warning: #e3b45e;
-  --ds-color-danger: #e8564b;
-  --ds-color-info: #5b93c2;
+  --ds-color-neutral-50: #faf6ed;
+  --ds-color-neutral-100: #f5eee0;
+  --ds-color-neutral-200: #efe5d0;
+  --ds-color-neutral-300: #d7d1c3;
+  --ds-color-neutral-400: #b5aca4;
+  --ds-color-neutral-500: #8d8278;
+  --ds-color-neutral-600: #6b6259;
+  --ds-color-neutral-700: #4b4238;
+  --ds-color-neutral-800: #31261c;
+  --ds-color-neutral-900: #241b14;
+  --ds-color-neutral-950: #1b1510;
 
   /* Typography */
   --ds-font-display: 'League Spartan', sans-serif;
   --ds-font-body: 'IBM Plex Sans', sans-serif;
   --ds-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --ds-font-size-base: 16px;
-  --ds-ratio: 1.25;
-  --ds-leading-body: 1.5;
-  --ds-font-size-2xs: 8.19px;
-  --ds-font-size-xs: 10.24px;
-  --ds-font-size-sm: 12.8px;
-  --ds-font-size-md: 16px;
-  --ds-font-size-lg: 20px;
-  --ds-font-size-xl: 25px;
-  --ds-font-size-2xl: 31.25px;
-  --ds-font-size-3xl: 39.06px;
-  --ds-font-size-4xl: 48.83px;
+  --ds-font-size-base: 15px;
+  --ds-font-size-2xs: 11px;
+  --ds-font-size-xs: 13px;
+  --ds-font-size-sm: 15px;
+  --ds-font-size-md: 17px;
+  --ds-font-size-lg: 21px;
+  --ds-font-size-xl: 28px;
+  --ds-font-size-2xl: 42px;
+  --ds-font-size-3xl: 56px;
+  --ds-font-size-4xl: 72px;
   --ds-font-weight-regular: 400;
   --ds-font-weight-medium: 500;
   --ds-font-weight-semibold: 600;
   --ds-font-weight-bold: 700;
+  --ds-font-weight-extrabold: 800;
+  --ds-leading-body: 1.5;
+  --ds-leading-tight: 0.95;
+  --ds-tracking-tight: -0.015em;
+  --ds-tracking-display: -0.025em;
 
-  /* Spacing — tight */
+  /* Spacing: clean 4px grid */
   --ds-space-unit: 4px;
-  --ds-space-0: 0px;
-  --ds-space-1: 3.4px;
-  --ds-space-2: 6.8px;
-  --ds-space-3: 10.2px;
-  --ds-space-4: 13.6px;
-  --ds-space-5: 20.4px;
-  --ds-space-6: 27.2px;
-  --ds-space-7: 40.8px;
-  --ds-space-8: 54.4px;
+  --ds-space-0: 0;
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 24px;
+  --ds-space-6: 32px;
+  --ds-space-7: 48px;
+  --ds-space-8: 64px;
 
-  /* Radii — sharp */
-  --ds-radius-sm: 1px;
-  --ds-radius-md: 2px;
-  --ds-radius-lg: 3px;
-  --ds-radius-xl: 4px;
-  --ds-radius-full: 9999px;
+  /* Radii: sharp. sm/md/lg/xl kept as 0px aliases for app compatibility. */
+  --ds-radius: 0px;
+  --ds-radius-sm: 0px;
+  --ds-radius-md: 0px;
+  --ds-radius-lg: 0px;
+  --ds-radius-xl: 0px;
+  --ds-radius-full: 9999px; /* dots only */
 
   /* Border widths */
   --ds-border-width: 1px;
   --ds-border-width-strong: 2px;
 
-  /* Shadows — subtle */
-  --ds-shadow-sm: 0 0.95px 1.9px rgba(0, 0, 0, 0.35);
-  --ds-shadow-md: 0 3.8px 11.4px rgba(0, 0, 0, 0.35);
-  --ds-shadow-lg: 0 11.4px 30.4px rgba(0, 0, 0, 0.35);
-  --ds-shadow-xl: 0 19px 45.6px rgba(0, 0, 0, 0.35);
+  /* Elevation: hard edges only; no blurred shadows anywhere. */
+  --ds-shadow-none: none;
+  --ds-shadow-ledge: 0 2px 0 var(--ds-color-ledge);
+  --ds-shadow-halo: 0 0 0 2px var(--ds-color-bg), 0 0 0 4px var(--ds-color-text);
+  --ds-shadow-halo-pressed: 0 0 0 1px var(--ds-color-bg), 0 0 0 3px var(--ds-color-text);
 
-  /* Focus ring — bold */
-  --ds-focus-ring-width: 3px;
+  /* Focus */
+  --ds-focus-ring-width: 2px;
   --ds-focus-ring-offset: 2px;
-  --ds-focus-ring-color: var(--ds-color-text);
+  --ds-focus-ring-offset-primary: 5px;
+  --ds-focus-ring-color: var(--ds-color-focus);
 
   /* Z-index */
   --ds-z-base: 0;
@@ -151,50 +156,404 @@
   --ds-breakpoint-xl: 1280px;
   --ds-container-max: 1120px;
 
-  /* Motion — snappy */
+  /* Motion: control state changes are instant (no transition); transitions
+     are only for overlays, menus and layout moves. */
   --ds-duration-fast: 96ms;
   --ds-duration-base: 160ms;
   --ds-duration-slow: 240ms;
   --ds-ease-standard: cubic-bezier(0.2, 0, 0, 1);
-}
 
-/* Light theme: explicit attribute overrides system preference */
-:root[data-theme="light"] {
-  color-scheme: light;
-
-  /* Semantic color — light */
+  /* -------------------------------------------------------------------------
+     Semantic tokens: LIGHT (Paper, default)
+     ------------------------------------------------------------------------- */
   --ds-color-bg: var(--ds-color-neutral-200);
-  --ds-color-surface: var(--ds-color-neutral-150);
-  --ds-color-raised: var(--ds-color-neutral-50);
-  --ds-color-overlay: var(--ds-color-neutral-0);
+  --ds-color-surface: var(--ds-color-neutral-50);
+  --ds-color-raised: var(--ds-color-neutral-0);
+  --ds-color-overlay: #ffffff;
   --ds-color-border: var(--ds-color-neutral-300);
+  --ds-color-hairline: #b4ab9a;                     /* row separators on paper */
+  --ds-color-control: #31261c;                      /* border of inputs/buttons/segments/list */
+  --ds-color-rule: var(--ds-color-neutral-800);     /* 2px rules */
   --ds-color-text: var(--ds-color-neutral-950);
-  --ds-color-text-muted: var(--ds-color-neutral-600);
+  --ds-color-muted: var(--ds-color-neutral-600);
+  --ds-color-text-muted: var(--ds-color-muted);     /* compatibility alias */
+  /* 186 C red is a fill and rule colour only. Red text uses accent-text:
+     pulled darker (#c80024) on paper so it passes 4.5:1, lighter (1788 C
+     #f82b34) on ink. Never set small text in --ds-color-accent. */
+  --ds-color-accent: #d3162c;
+  --ds-color-accent-text: #c80024;
+  --ds-color-on-accent: #f5eee0;
+  --ds-color-primary: #1b1510;
+  --ds-color-on-primary: #f5eee0;
+  --ds-color-primary-hover: #d3162c;
+  --ds-color-primary-pressed: #a81224;
+  --ds-color-surface-hover: #f5eee0;
+  --ds-color-surface-pressed: #efe5d0;
+  --ds-color-focus: #c80024;
+  --ds-color-ledge: rgba(49, 38, 28, 0.55);
+  --ds-color-field-inset: rgba(49, 38, 28, 0.2);
+  --ds-color-success: #2d6f4f;
+  --ds-color-warning: #825c00;
+  --ds-color-danger: #c80024;
+  --ds-color-info: #1b6394;
 
-  /* Status colors — tuned light variants */
-  --ds-color-success: #286e50;
-  --ds-color-warning: #8a6414;
-  --ds-color-danger: #c1121f;
-  --ds-color-info: #2c5f8a;
+  /* -------------------------------------------------------------------------
+     Data-viz tokens: LIGHT
+     Categorical 1..6 are the core palette; 7..8 are extensions and need direct
+     labels or patterns wherever they appear. Light min contrast 3.01, min
+     pair ΔE 7.0.
+     ------------------------------------------------------------------------- */
+  --ds-viz-cat-1: #1b6394; /* blue 653 C */
+  --ds-viz-cat-2: #da5e00; /* orange 717 C */
+  --ds-viz-cat-3: #2d6f4f; /* green 555 C */
+  --ds-viz-cat-4: #ae4073; /* rose 7647 C */
+  --ds-viz-cat-5: #693374; /* plum 7663 C */
+  --ds-viz-cat-6: #85776f; /* gray Warm Gray 9 C */
+  --ds-viz-cat-7: #007581; /* teal 7474 C, extension */
+  --ds-viz-cat-8: #a87a18; /* ochre 7556 C darkened, extension */
+
+  /* Chart chrome */
+  --ds-viz-grid: #d7d1c3;
+  --ds-viz-axis: #6b6259;
+  --ds-viz-other: #85776f;
+
+  /* Sequential ramps, 7 steps, pale -> dark on paper */
+  --ds-viz-seq-blue-1: #d4ebff;
+  --ds-viz-seq-blue-2: #aed0ec;
+  --ds-viz-seq-blue-3: #8ab5d8;
+  --ds-viz-seq-blue-4: #679ac2;
+  --ds-viz-seq-blue-5: #447fad;
+  --ds-viz-seq-blue-6: #1e6596;
+  --ds-viz-seq-blue-7: #004c78;
+
+  --ds-viz-seq-green-1: #c7e0d1;
+  --ds-viz-seq-green-2: #a7c8b5;
+  --ds-viz-seq-green-3: #87b199;
+  --ds-viz-seq-green-4: #699a7f;
+  --ds-viz-seq-green-5: #4a8365;
+  --ds-viz-seq-green-6: #2a6c4d;
+  --ds-viz-seq-green-7: #135538;
+
+  --ds-viz-seq-teal-1: #cfeff3;
+  --ds-viz-seq-teal-2: #a9d4da;
+  --ds-viz-seq-teal-3: #83bac2;
+  --ds-viz-seq-teal-4: #5ea0a9;
+  --ds-viz-seq-teal-5: #358791;
+  --ds-viz-seq-teal-6: #006d78;
+  --ds-viz-seq-teal-7: #00525b;
+
+  --ds-viz-seq-ochre-1: #e6d2b1;
+  --ds-viz-seq-ochre-2: #d2b88b;
+  --ds-viz-seq-ochre-3: #bf9e64;
+  --ds-viz-seq-ochre-4: #aa843d;
+  --ds-viz-seq-ochre-5: #966b00;
+  --ds-viz-seq-ochre-6: #7a5600;
+  --ds-viz-seq-ochre-7: #5f4200;
+
+  --ds-viz-seq-red-1: #ffcfcb;
+  --ds-viz-seq-red-2: #ffa7a1;
+  --ds-viz-seq-red-3: #f4817c;
+  --ds-viz-seq-red-4: #e25d5a;
+  --ds-viz-seq-red-5: #cf3239;
+  --ds-viz-seq-red-6: #b3001f;
+  --ds-viz-seq-red-7: #8b0015;
+
+  --ds-viz-seq-plum-1: #f6dffb;
+  --ds-viz-seq-plum-2: #debee4;
+  --ds-viz-seq-plum-3: #c69fce;
+  --ds-viz-seq-plum-4: #ae81b7;
+  --ds-viz-seq-plum-5: #9663a0;
+  --ds-viz-seq-plum-6: #7e4789;
+  --ds-viz-seq-plum-7: #622f6c;
+
+  /* Diverging ramps, 9 steps, centre step is the page background */
+  --ds-viz-div-red-blue-1: #940018;
+  --ds-viz-div-red-blue-2: #c1192a;
+  --ds-viz-div-red-blue-3: #e65353;
+  --ds-viz-div-red-blue-4: #ffa09a;
+  --ds-viz-div-red-blue-5: var(--ds-color-bg);
+  --ds-viz-div-red-blue-6: #9fc3e1;
+  --ds-viz-div-red-blue-7: #5b92be;
+  --ds-viz-div-red-blue-8: #316e9c;
+  --ds-viz-div-red-blue-9: #08517f;
+
+  --ds-viz-div-plum-green-1: #683572;
+  --ds-viz-div-plum-green-2: #85528f;
+  --ds-viz-div-plum-green-3: #a877b2;
+  --ds-viz-div-plum-green-4: #d1b0d8;
+  --ds-viz-div-plum-green-5: var(--ds-color-bg);
+  --ds-viz-div-plum-green-6: #a5c8b3;
+  --ds-viz-div-plum-green-7: #649a7d;
+  --ds-viz-div-plum-green-8: #3c7759;
+  --ds-viz-div-plum-green-9: #1b5a3d;
+
+  --ds-viz-div-orange-teal-1: #7e3300;
+  --ds-viz-div-orange-teal-2: #a94700;
+  --ds-viz-div-orange-teal-3: #d36b32;
+  --ds-viz-div-orange-teal-4: #f2ab88;
+  --ds-viz-div-orange-teal-5: var(--ds-color-bg);
+  --ds-viz-div-orange-teal-6: #9ac7ce;
+  --ds-viz-div-orange-teal-7: #4f99a3;
+  --ds-viz-div-orange-teal-8: #1c7681;
+  --ds-viz-div-orange-teal-9: #005861;
 }
 
-/* Light theme: system preference, unless overridden by an attribute */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]):not([data-theme="light"]) {
-    color-scheme: light;
+/* ---------------------------------------------------------------------------
+   DARK theme (Lamplight): explicit attribute override
+   --------------------------------------------------------------------------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
 
-    --ds-color-bg: var(--ds-color-neutral-200);
-    --ds-color-surface: var(--ds-color-neutral-150);
-    --ds-color-raised: var(--ds-color-neutral-50);
-    --ds-color-overlay: var(--ds-color-neutral-0);
-    --ds-color-border: var(--ds-color-neutral-300);
-    --ds-color-text: var(--ds-color-neutral-950);
-    --ds-color-text-muted: var(--ds-color-neutral-600);
+  --ds-color-bg: #1b1510;
+  --ds-color-surface: #241b14;
+  --ds-color-raised: #31261c;
+  --ds-color-overlay: #4b4238;
+  --ds-color-border: #4b4238;
+  --ds-color-hairline: #474039;
+  --ds-color-control: #928d83;
+  --ds-color-rule: #d7d1c3;
+  --ds-color-text: #f5eee0;
+  --ds-color-muted: #b5aca4;
+  --ds-color-text-muted: var(--ds-color-muted);     /* compatibility alias */
+  --ds-color-accent: #d3162c;                        /* same 186 C fill as light */
+  --ds-color-accent-text: #f82b34;                   /* 1788 C red text on ink */
+  --ds-color-on-accent: #f5eee0;
+  --ds-color-primary: #d3162c;
+  --ds-color-on-primary: #f5eee0;
+  --ds-color-primary-hover: #c80024;
+  --ds-color-primary-pressed: #9c001b;
+  --ds-color-surface-hover: #31261c;
+  --ds-color-surface-pressed: #1b1510;
+  --ds-color-focus: #f82b34;
+  --ds-color-ledge: rgba(0, 0, 0, 0.55);
+  --ds-color-field-inset: rgba(0, 0, 0, 0.45);
+  --ds-color-success: #7cc7a1;
+  --ds-color-warning: #e3b45e;
+  --ds-color-danger: #f82b34;
+  --ds-color-info: #7aa7d1;
 
-    /* Status colors — tuned light variants */
-    --ds-color-success: #286e50;
-    --ds-color-warning: #8a6414;
-    --ds-color-danger: #c1121f;
-    --ds-color-info: #2c5f8a;
+  /* Data-viz: DARK. Min contrast 3.95, min pair ΔE 7.2. */
+  --ds-viz-cat-1: #4b93ca;
+  --ds-viz-cat-2: #ff9e6e;
+  --ds-viz-cat-3: #5ba07c;
+  --ds-viz-cat-4: #e86fa3;
+  --ds-viz-cat-5: #9b5fa7;
+  --ds-viz-cat-6: #b7a79e;
+  --ds-viz-cat-7: #44a6b4;
+  --ds-viz-cat-8: #deab4d;
+
+  --ds-viz-grid: #3a322a;
+  --ds-viz-axis: #b5aca4;
+  --ds-viz-other: #b7a79e;
+
+  /* Sequential ramps, dark -> pale on ink */
+  --ds-viz-seq-blue-1: #132939;
+  --ds-viz-seq-blue-2: #1b3e58;
+  --ds-viz-seq-blue-3: #27577a;
+  --ds-viz-seq-blue-4: #3974a1;
+  --ds-viz-seq-blue-5: #4f93c7;
+  --ds-viz-seq-blue-6: #72b2e5;
+  --ds-viz-seq-blue-7: #a0d4ff;
+
+  --ds-viz-seq-green-1: #172c21;
+  --ds-viz-seq-green-2: #224231;
+  --ds-viz-seq-green-3: #305d46;
+  --ds-viz-seq-green-4: #437c5f;
+  --ds-viz-seq-green-5: #5b9c7a;
+  --ds-viz-seq-green-6: #7dbb99;
+  --ds-viz-seq-green-7: #a5ddbd;
+
+  --ds-viz-seq-teal-1: #0e2b2f;
+  --ds-viz-seq-teal-2: #124248;
+  --ds-viz-seq-teal-3: #195d65;
+  --ds-viz-seq-teal-4: #287c86;
+  --ds-viz-seq-teal-5: #3e9ba7;
+  --ds-viz-seq-teal-6: #65bac6;
+  --ds-viz-seq-teal-7: #92dce7;
+
+  --ds-viz-seq-ochre-1: #332304;
+  --ds-viz-seq-ochre-2: #4e3600;
+  --ds-viz-seq-ochre-3: #6c4c00;
+  --ds-viz-seq-ochre-4: #906600;
+  --ds-viz-seq-ochre-5: #b4820f;
+  --ds-viz-seq-ochre-6: #d2a246;
+  --ds-viz-seq-ochre-7: #f3c678;
+
+  --ds-viz-seq-red-1: #470005;
+  --ds-viz-seq-red-2: #66000c;
+  --ds-viz-seq-red-3: #860014;
+  --ds-viz-seq-red-4: #a8001c;
+  --ds-viz-seq-red-5: #cb0024;
+  --ds-viz-seq-red-6: #ef002d;
+  --ds-viz-seq-red-7: #ff4a4e;
+
+  --ds-viz-seq-plum-1: #311e35;
+  --ds-viz-seq-plum-2: #4b2e50;
+  --ds-viz-seq-plum-3: #684171;
+  --ds-viz-seq-plum-4: #8a5995;
+  --ds-viz-seq-plum-5: #ad73b8;
+  --ds-viz-seq-plum-6: #cb93d7;
+  --ds-viz-seq-plum-7: #ecb8f7;
+
+  /* Diverging ramps, centre step is the page background */
+  --ds-viz-div-red-blue-1: #ff5355;
+  --ds-viz-div-red-blue-2: #ef002d;
+  --ds-viz-div-red-blue-3: #c60023;
+  --ds-viz-div-red-blue-4: #9e001a;
+  --ds-viz-div-red-blue-5: var(--ds-color-bg);
+  --ds-viz-div-red-blue-6: #39688d;
+  --ds-viz-div-red-blue-7: #5792c1;
+  --ds-viz-div-red-blue-8: #79b5e5;
+  --ds-viz-div-red-blue-9: #9ad1ff;
+
+  --ds-viz-div-plum-green-1: #ebb4f6;
+  --ds-viz-div-plum-green-2: #cd97d8;
+  --ds-viz-div-plum-green-3: #aa76b4;
+  --ds-viz-div-plum-green-4: #7a5282;
+  --ds-viz-div-plum-green-5: var(--ds-color-bg);
+  --ds-viz-div-plum-green-6: #416f56;
+  --ds-viz-div-plum-green-7: #619b7c;
+  --ds-viz-div-plum-green-8: #83bd9d;
+  --ds-viz-div-plum-green-9: #9fdab9;
+
+  --ds-viz-div-orange-teal-1: #ffb895;
+  --ds-viz-div-orange-teal-2: #fd8a4f;
+  --ds-viz-div-orange-teal-3: #d76828;
+  --ds-viz-div-orange-teal-4: #9d460f;
+  --ds-viz-div-orange-teal-5: var(--ds-color-bg);
+  --ds-viz-div-orange-teal-6: #2e6e76;
+  --ds-viz-div-orange-teal-7: #4a9aa5;
+  --ds-viz-div-orange-teal-8: #6dbcc8;
+  --ds-viz-div-orange-teal-9: #8adae5;
+}
+
+/* ---------------------------------------------------------------------------
+   DARK theme (Lamplight): system preference, unless overridden by an attribute
+   --------------------------------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --ds-color-bg: #1b1510;
+    --ds-color-surface: #241b14;
+    --ds-color-raised: #31261c;
+    --ds-color-overlay: #4b4238;
+    --ds-color-border: #4b4238;
+    --ds-color-hairline: #474039;
+    --ds-color-control: #928d83;
+    --ds-color-rule: #d7d1c3;
+    --ds-color-text: #f5eee0;
+    --ds-color-muted: #b5aca4;
+    --ds-color-text-muted: var(--ds-color-muted);   /* compatibility alias */
+    --ds-color-accent: #d3162c;                      /* same 186 C fill as light */
+    --ds-color-accent-text: #f82b34;                 /* 1788 C red text on ink */
+    --ds-color-on-accent: #f5eee0;
+    --ds-color-primary: #d3162c;
+    --ds-color-on-primary: #f5eee0;
+    --ds-color-primary-hover: #c80024;
+    --ds-color-primary-pressed: #9c001b;
+    --ds-color-surface-hover: #31261c;
+    --ds-color-surface-pressed: #1b1510;
+    --ds-color-focus: #f82b34;
+    --ds-color-ledge: rgba(0, 0, 0, 0.55);
+    --ds-color-field-inset: rgba(0, 0, 0, 0.45);
+    --ds-color-success: #7cc7a1;
+    --ds-color-warning: #e3b45e;
+    --ds-color-danger: #f82b34;
+    --ds-color-info: #7aa7d1;
+
+    /* Data-viz: DARK. Min contrast 3.95, min pair ΔE 7.2. */
+    --ds-viz-cat-1: #4b93ca;
+    --ds-viz-cat-2: #ff9e6e;
+    --ds-viz-cat-3: #5ba07c;
+    --ds-viz-cat-4: #e86fa3;
+    --ds-viz-cat-5: #9b5fa7;
+    --ds-viz-cat-6: #b7a79e;
+    --ds-viz-cat-7: #44a6b4;
+    --ds-viz-cat-8: #deab4d;
+
+    --ds-viz-grid: #3a322a;
+    --ds-viz-axis: #b5aca4;
+    --ds-viz-other: #b7a79e;
+
+    /* Sequential ramps, dark -> pale on ink */
+    --ds-viz-seq-blue-1: #132939;
+    --ds-viz-seq-blue-2: #1b3e58;
+    --ds-viz-seq-blue-3: #27577a;
+    --ds-viz-seq-blue-4: #3974a1;
+    --ds-viz-seq-blue-5: #4f93c7;
+    --ds-viz-seq-blue-6: #72b2e5;
+    --ds-viz-seq-blue-7: #a0d4ff;
+
+    --ds-viz-seq-green-1: #172c21;
+    --ds-viz-seq-green-2: #224231;
+    --ds-viz-seq-green-3: #305d46;
+    --ds-viz-seq-green-4: #437c5f;
+    --ds-viz-seq-green-5: #5b9c7a;
+    --ds-viz-seq-green-6: #7dbb99;
+    --ds-viz-seq-green-7: #a5ddbd;
+
+    --ds-viz-seq-teal-1: #0e2b2f;
+    --ds-viz-seq-teal-2: #124248;
+    --ds-viz-seq-teal-3: #195d65;
+    --ds-viz-seq-teal-4: #287c86;
+    --ds-viz-seq-teal-5: #3e9ba7;
+    --ds-viz-seq-teal-6: #65bac6;
+    --ds-viz-seq-teal-7: #92dce7;
+
+    --ds-viz-seq-ochre-1: #332304;
+    --ds-viz-seq-ochre-2: #4e3600;
+    --ds-viz-seq-ochre-3: #6c4c00;
+    --ds-viz-seq-ochre-4: #906600;
+    --ds-viz-seq-ochre-5: #b4820f;
+    --ds-viz-seq-ochre-6: #d2a246;
+    --ds-viz-seq-ochre-7: #f3c678;
+
+    --ds-viz-seq-red-1: #470005;
+    --ds-viz-seq-red-2: #66000c;
+    --ds-viz-seq-red-3: #860014;
+    --ds-viz-seq-red-4: #a8001c;
+    --ds-viz-seq-red-5: #cb0024;
+    --ds-viz-seq-red-6: #ef002d;
+    --ds-viz-seq-red-7: #ff4a4e;
+
+    --ds-viz-seq-plum-1: #311e35;
+    --ds-viz-seq-plum-2: #4b2e50;
+    --ds-viz-seq-plum-3: #684171;
+    --ds-viz-seq-plum-4: #8a5995;
+    --ds-viz-seq-plum-5: #ad73b8;
+    --ds-viz-seq-plum-6: #cb93d7;
+    --ds-viz-seq-plum-7: #ecb8f7;
+
+    /* Diverging ramps, centre step is the page background */
+    --ds-viz-div-red-blue-1: #ff5355;
+    --ds-viz-div-red-blue-2: #ef002d;
+    --ds-viz-div-red-blue-3: #c60023;
+    --ds-viz-div-red-blue-4: #9e001a;
+    --ds-viz-div-red-blue-5: var(--ds-color-bg);
+    --ds-viz-div-red-blue-6: #39688d;
+    --ds-viz-div-red-blue-7: #5792c1;
+    --ds-viz-div-red-blue-8: #79b5e5;
+    --ds-viz-div-red-blue-9: #9ad1ff;
+
+    --ds-viz-div-plum-green-1: #ebb4f6;
+    --ds-viz-div-plum-green-2: #cd97d8;
+    --ds-viz-div-plum-green-3: #aa76b4;
+    --ds-viz-div-plum-green-4: #7a5282;
+    --ds-viz-div-plum-green-5: var(--ds-color-bg);
+    --ds-viz-div-plum-green-6: #416f56;
+    --ds-viz-div-plum-green-7: #619b7c;
+    --ds-viz-div-plum-green-8: #83bd9d;
+    --ds-viz-div-plum-green-9: #9fdab9;
+
+    --ds-viz-div-orange-teal-1: #ffb895;
+    --ds-viz-div-orange-teal-2: #fd8a4f;
+    --ds-viz-div-orange-teal-3: #d76828;
+    --ds-viz-div-orange-teal-4: #9d460f;
+    --ds-viz-div-orange-teal-5: var(--ds-color-bg);
+    --ds-viz-div-orange-teal-6: #2e6e76;
+    --ds-viz-div-orange-teal-7: #4a9aa5;
+    --ds-viz-div-orange-teal-8: #6dbcc8;
+    --ds-viz-div-orange-teal-9: #8adae5;
   }
 }

@@ -64,19 +64,25 @@ boundary, and a headless CLI peer.
 ## Design system
 
 Groceries mirrors the shared `design-system` tokens (`tokens.css` is the source
-of truth) with green as the app primary:
+of truth): Paper (light) is the default, Lamplight (dark) follows the system
+appearance or an in-app Auto / Light / Dark override, and green (555 C) is the
+app primary with tonal hover/active mixes. Corners are 0px, spacing is the 4px
+grid, elevation is hard-edged (ledge / halo, no blurred shadows), and statuses
+are dot plus label:
 
-- `desktop/src/theme.rs` — GPUI dark/light palettes, sharp radii, tight
-  spacing, subtle shadows, focus ring, motion easing, and bundled League
-  Spartan / IBM Plex Sans fonts under `desktop/assets/fonts/`.
+- `desktop/src/theme.rs` — GPUI Paper/Lamplight palettes, 0px radii, 4px
+  spacing grid, 15px type scale, hard-edge shadows, 2px focus ring, motion
+  easing, and bundled League Spartan / IBM Plex Sans fonts under
+  `desktop/assets/fonts/`.
 - `mobile/shared/src/commonMain/kotlin/ui/GroceriesTheme.kt` and
-  `PlatformFonts*.kt` — Compose dark/light palette, system + manual theme
-  override, and bundled fonts in `mobile/shared/src/androidMain/res/font/`.
+  `PlatformFonts*.kt` — Compose Paper/Lamplight palette, system + manual theme
+  override, 0dp corners, 4px spacing grid, and bundled fonts in
+  `mobile/shared/src/androidMain/res/font/`.
 - `mobile/ios/App/Theme.swift` — SwiftUI color/font mirror; fonts are bundled
   under `mobile/ios/Resources/Fonts/` and registered in `Info.plist`.
 - `cli/static/design-system/` + `cli/static/app.css` — web UI links the copied
-  `tokens.css`, served bundled woff2 fonts, and layers green primary/tints on
-  top with the same radii, spacing, motion, and focus tokens.
+  `tokens.css`, served bundled woff2 fonts, and layers the green primary,
+  boxed inputs, ledge buttons, halo primary, and dot statuses on top.
 - `cli/static/icons/` — favicon and PWA icon masters (SVG) plus rasterised
   ICO/PNG assets embedded into the `serve` binary; see
   `cli/static/icons/README.md` for regeneration commands.

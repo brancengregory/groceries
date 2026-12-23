@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Native SwiftUI mirror of `design-system/tokens.css` (green primary).
+/// Native SwiftUI mirror of `design-system/tokens.css` (Paper light default, Lamplight dark, green primary).
 enum GroceriesThemeMode: String, CaseIterable {
     case system
     case dark
@@ -29,20 +29,25 @@ private func groceriesColor(light: UInt32, dark: UInt32) -> Color {
 }
 
 extension Color {
-    static let groceriesBg = groceriesColor(light: 0xEBE6DD, dark: 0x141312)
-    static let groceriesSurface = groceriesColor(light: 0xF3EFE9, dark: 0x1F1D1A)
-    static let groceriesRaised = groceriesColor(light: 0xF9F6F1, dark: 0x2D2A27)
-    static let groceriesOverlay = groceriesColor(light: 0xFFFDF7, dark: 0x403C37)
-    static let groceriesBorder = groceriesColor(light: 0xD4CDC3, dark: 0x49453F)
-    static let groceriesText = groceriesColor(light: 0x141312, dark: 0xF6F1E9)
-    static let groceriesTextMuted = groceriesColor(light: 0x5F5B55, dark: 0xB4AEA4)
-    static let groceriesPrimary = groceriesColor(light: 0x2C7052, dark: 0x2F7D5B)
-    static let groceriesPrimaryHover = groceriesColor(light: 0x458969, dark: 0x458969)
-    static let groceriesOnPrimary = Color(red: 0xF6 / 255, green: 0xF1 / 255, blue: 0xE9 / 255)
-    static let groceriesDanger = groceriesColor(light: 0xC1121F, dark: 0xE8564B)
-    static let groceriesSuccess = groceriesColor(light: 0x286E50, dark: 0x5DB890)
-    static let groceriesWarning = groceriesColor(light: 0x8A6414, dark: 0xE3B45E)
-    static let groceriesInfo = groceriesColor(light: 0x2C5F8A, dark: 0x5B93C2)
+    static let groceriesBg = groceriesColor(light: 0xEFE5D0, dark: 0x1B1510)
+    static let groceriesSurface = groceriesColor(light: 0xFAF6ED, dark: 0x241B14)
+    static let groceriesRaised = groceriesColor(light: 0xFFFDF7, dark: 0x31261C)
+    static let groceriesOverlay = groceriesColor(light: 0xFFFFFF, dark: 0x4B4238)
+    static let groceriesBorder = groceriesColor(light: 0xD7D1C3, dark: 0x4B4238)
+    static let groceriesHairline = groceriesColor(light: 0xB4AB9A, dark: 0x474039)
+    static let groceriesControl = groceriesColor(light: 0x31261C, dark: 0x928D83)
+    static let groceriesText = groceriesColor(light: 0x1B1510, dark: 0xF5EEE0)
+    static let groceriesTextMuted = groceriesColor(light: 0x6B6259, dark: 0xB5ACA4)
+    static let groceriesPrimary = groceriesColor(light: 0x2D6F4F, dark: 0x2D6F4F)
+    static let groceriesPrimaryHover = groceriesColor(light: 0x2A674A, dark: 0x2A674A)
+    static let groceriesPrimaryActive = groceriesColor(light: 0x265D43, dark: 0x265D43)
+    static let groceriesOnPrimary = Color(red: 0xF5 / 255, green: 0xEE / 255, blue: 0xE0 / 255)
+    static let groceriesAccentText = groceriesColor(light: 0xC80024, dark: 0xF82B34)
+    static let groceriesDanger = groceriesColor(light: 0xC80024, dark: 0xF82B34)
+    static let groceriesSuccess = groceriesColor(light: 0x2D6F4F, dark: 0x7CC7A1)
+    static let groceriesWarning = groceriesColor(light: 0x825C00, dark: 0xE3B45E)
+    static let groceriesInfo = groceriesColor(light: 0x1B6394, dark: 0x7AA7D1)
+    static let groceriesFocus = groceriesColor(light: 0xC80024, dark: 0xF82B34)
 }
 
 extension Font {

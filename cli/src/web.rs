@@ -223,7 +223,7 @@ fn login_page(error: Option<&str>) -> Html<String> {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#141312">
+  <meta name="theme-color" content="#efe5d0">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="groceries">
@@ -695,7 +695,7 @@ const INDEX_HTML: &str = r##"<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#141312">
+  <meta name="theme-color" content="#efe5d0">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="groceries">
@@ -1071,13 +1071,13 @@ const INDEX_HTML: &str = r##"<!doctype html>
       function currentTheme() {
         var explicit = root.getAttribute("data-theme");
         if (explicit === "light" || explicit === "dark") return explicit;
-        return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       }
 
       function updateMeta() {
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) {
-          meta.setAttribute("content", currentTheme() === "light" ? "#ebe6dd" : "#141312");
+          meta.setAttribute("content", currentTheme() === "light" ? "#efe5d0" : "#1b1510");
         }
       }
 
@@ -1221,8 +1221,8 @@ mod tests {
         assert_eq!(manifest["start_url"], "/");
         assert_eq!(manifest["scope"], "/");
         assert_eq!(manifest["display"], "standalone");
-        assert_eq!(manifest["background_color"], "#141312");
-        assert_eq!(manifest["theme_color"], "#141312");
+        assert_eq!(manifest["background_color"], "#efe5d0");
+        assert_eq!(manifest["theme_color"], "#efe5d0");
         assert_eq!(manifest["lang"], "en");
         assert!(
             manifest["description"]

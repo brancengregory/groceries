@@ -12,7 +12,8 @@ import androidx.compose.ui.unit.dp
  * Design tokens mirrored from `design-system/tokens.css`.
  *
  * `tokens.css` is the single source of truth; keep these tables in sync with
- * the desktop and web mirrors when the design system changes.
+ * the desktop and web mirrors when the design system changes. Light (Paper) is
+ * the default; dark (Lamplight) follows the system or an explicit override.
  */
 enum class ThemeMode(
     val label: String,
@@ -34,8 +35,13 @@ data class GroceriesColors(
     val bg: Color,
     val surface: Color,
     val raised: Color,
+    val surfaceHover: Color,
+    val surfacePressed: Color,
     val overlay: Color,
     val border: Color,
+    val hairline: Color,
+    val control: Color,
+    val rule: Color,
     val text: Color,
     val textMuted: Color,
     val disabled: Color,
@@ -44,88 +50,108 @@ data class GroceriesColors(
     val primaryActive: Color,
     val primarySoft: Color,
     val onPrimary: Color,
+    val accent: Color,
+    val accentText: Color,
+    val onAccent: Color,
     val danger: Color,
-    val dangerBg: Color,
     val success: Color,
     val warning: Color,
     val info: Color,
+    val focus: Color,
 )
 
 val DarkGroceriesColors =
     GroceriesColors(
-        bg = Color(0xFF141312),
-        surface = Color(0xFF1F1D1A),
-        raised = Color(0xFF2D2A27),
-        overlay = Color(0xFF403C37),
-        border = Color(0xFF49453F),
-        text = Color(0xFFF6F1E9),
-        textMuted = Color(0xFFB4AEA4),
-        disabled = Color(0xFF8B857B),
-        primary = Color(0xFF2F7D5B),
-        primaryHover = Color(0xFF458969),
-        primaryActive = Color(0xFF2C7052),
-        primarySoft = Color(0xFF2A664B),
-        onPrimary = Color(0xFFF6F1E9),
-        danger = Color(0xFFE8564B),
-        dangerBg = Color(0xFF332523),
-        success = Color(0xFF5DB890),
+        bg = Color(0xFF1B1510),
+        surface = Color(0xFF241B14),
+        raised = Color(0xFF31261C),
+        surfaceHover = Color(0xFF31261C),
+        surfacePressed = Color(0xFF1B1510),
+        overlay = Color(0xFF4B4238),
+        border = Color(0xFF4B4238),
+        hairline = Color(0xFF474039),
+        control = Color(0xFF928D83),
+        rule = Color(0xFFD7D1C3),
+        text = Color(0xFFF5EEE0),
+        textMuted = Color(0xFFB5ACA4),
+        disabled = Color(0xFFB5ACA4),
+        primary = Color(0xFF2D6F4F),
+        primaryHover = Color(0xFF2A674A),
+        primaryActive = Color(0xFF265D43),
+        primarySoft = Color(0xFF273829),
+        onPrimary = Color(0xFFF5EEE0),
+        accent = Color(0xFFD3162C),
+        accentText = Color(0xFFF82B34),
+        onAccent = Color(0xFFF5EEE0),
+        danger = Color(0xFFF82B34),
+        success = Color(0xFF7CC7A1),
         warning = Color(0xFFE3B45E),
-        info = Color(0xFF5B93C2),
+        info = Color(0xFF7AA7D1),
+        focus = Color(0xFFF82B34),
     )
 
 val LightGroceriesColors =
     GroceriesColors(
-        bg = Color(0xFFEBE6DD),
-        surface = Color(0xFFF3EFE9),
-        raised = Color(0xFFF9F6F1),
-        overlay = Color(0xFFFFFDF7),
-        border = Color(0xFFD4CDC3),
-        text = Color(0xFF141312),
-        textMuted = Color(0xFF5F5B55),
-        disabled = Color(0xFF8B857B),
-        primary = Color(0xFF2C7052),
-        primaryHover = Color(0xFF458969),
-        primaryActive = Color(0xFF2A664B),
-        primarySoft = Color(0xFFD3DBD1),
-        onPrimary = Color(0xFFF6F1E9),
-        danger = Color(0xFFC1121F),
-        dangerBg = Color(0xFFEBCCC9),
-        success = Color(0xFF286E50),
-        warning = Color(0xFF8A6414),
-        info = Color(0xFF2C5F8A),
+        bg = Color(0xFFEFE5D0),
+        surface = Color(0xFFFAF6ED),
+        raised = Color(0xFFFFFDF7),
+        surfaceHover = Color(0xFFF5EEE0),
+        surfacePressed = Color(0xFFEFE5D0),
+        overlay = Color(0xFFFFFFFF),
+        border = Color(0xFFD7D1C3),
+        hairline = Color(0xFFB4AB9A),
+        control = Color(0xFF31261C),
+        rule = Color(0xFF31261C),
+        text = Color(0xFF1B1510),
+        textMuted = Color(0xFF6B6259),
+        disabled = Color(0xFF6B6259),
+        primary = Color(0xFF2D6F4F),
+        primaryHover = Color(0xFF2A674A),
+        primaryActive = Color(0xFF265D43),
+        primarySoft = Color(0xFFD9E0D4),
+        onPrimary = Color(0xFFF5EEE0),
+        accent = Color(0xFFD3162C),
+        accentText = Color(0xFFC80024),
+        onAccent = Color(0xFFF5EEE0),
+        danger = Color(0xFFC80024),
+        success = Color(0xFF2D6F4F),
+        warning = Color(0xFF825C00),
+        info = Color(0xFF1B6394),
+        focus = Color(0xFFC80024),
     )
 
-val LocalGroceriesColors = staticCompositionLocalOf { DarkGroceriesColors }
+val LocalGroceriesColors = staticCompositionLocalOf { LightGroceriesColors }
 
 object GroceriesTokens {
-    // Spacing — tight 4px unit × 0.85.
-    val Space1 = 3.4.dp
-    val Space2 = 6.8.dp
-    val Space3 = 10.2.dp
-    val Space4 = 13.6.dp
-    val Space5 = 20.4.dp
-    val Space6 = 27.2.dp
-    val Space7 = 40.8.dp
-    val Space8 = 54.4.dp
+    // Spacing — clean 4px grid.
+    val Space1 = 4.dp
+    val Space2 = 8.dp
+    val Space3 = 12.dp
+    val Space4 = 16.dp
+    val Space5 = 24.dp
+    val Space6 = 32.dp
+    val Space7 = 48.dp
+    val Space8 = 64.dp
 
-    // Sharp radii.
-    val RadiusSm = 1.dp
-    val RadiusMd = 2.dp
-    val RadiusLg = 3.dp
-    val RadiusXl = 4.dp
+    // Sharp radii (0dp everywhere; full is for status dots only).
+    val RadiusSm = 0.dp
+    val RadiusMd = 0.dp
+    val RadiusLg = 0.dp
+    val RadiusXl = 0.dp
     val RadiusFull = 9999.dp
 
-    // Type scale.
-    val FontSize2xs = 8.19
-    val FontSizeXs = 10.24
-    val FontSizeSm = 12.8
-    val FontSizeMd = 16.0
-    val FontSizeLg = 20.0
-    val FontSizeXl = 25.0
-    val FontSize2xl = 31.25
-    val FontSize3xl = 39.06
+    // Type scale (15px base).
+    val FontSize2xs = 11.0
+    val FontSizeXs = 13.0
+    val FontSizeSm = 15.0
+    val FontSizeMd = 17.0
+    val FontSizeLg = 21.0
+    val FontSizeXl = 28.0
+    val FontSize2xl = 42.0
+    val FontSize3xl = 56.0
+    val FontSize4xl = 72.0
 
-    // Motion — snappy.
+    // Motion — 96 / 160 / 240 ms, overlays/menus/layout only.
     const val DurationFastMs = 96
     const val DurationBaseMs = 160
     const val DurationSlowMs = 240

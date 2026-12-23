@@ -1,6 +1,6 @@
 // Service worker for the groceries web UI. Keeps the app shell available
 // offline and never caches API traffic (state, SSE events, QR SVGs, writes).
-const CACHE_NAME = 'groceries-shell-v1';
+const CACHE_NAME = 'groceries-shell-v2';
 
 const APP_SHELL = [
   '/',

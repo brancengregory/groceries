@@ -1,7 +1,7 @@
 # Web icons
 
 Brand mark for the `groceries serve` web UI: a thick near-white checkmark
-(`#fffdf7`) on the app primary green (`#2f7d5b`) backdrop, legible down to 16px.
+(`#fffdf7`) on the app primary green (`#2d6f4f`) backdrop, legible down to 16px.
 
 ## Files
 

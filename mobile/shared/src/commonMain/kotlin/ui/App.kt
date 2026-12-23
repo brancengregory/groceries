@@ -635,7 +635,7 @@ private fun ActionButton(
                 when {
                     !enabled -> colors.raised
                     variant == ButtonVariant.Primary -> colors.primary
-                    variant == ButtonVariant.Danger -> colors.dangerBg
+                    variant == ButtonVariant.Danger -> colors.surface
                     else -> colors.raised
                 },
             animationSpec = tween(GroceriesTokens.DurationFastMs, easing = GroceriesTokens.EaseStandard),
