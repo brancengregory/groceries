@@ -29,14 +29,14 @@ private func groceriesColor(light: UInt32, dark: UInt32) -> Color {
 }
 
 extension Color {
-    static let groceriesBg = groceriesColor(light: 0xEFE5D0, dark: 0x1B1510)
-    static let groceriesSurface = groceriesColor(light: 0xFAF6ED, dark: 0x241B14)
-    static let groceriesRaised = groceriesColor(light: 0xFFFDF7, dark: 0x31261C)
-    static let groceriesOverlay = groceriesColor(light: 0xFFFFFF, dark: 0x4B4238)
-    static let groceriesBorder = groceriesColor(light: 0xD7D1C3, dark: 0x4B4238)
-    static let groceriesHairline = groceriesColor(light: 0xB4AB9A, dark: 0x474039)
+    static let groceriesBg = groceriesColor(light: 0xEFE5D0, dark: 0x191613)
+    static let groceriesSurface = groceriesColor(light: 0xFAF6ED, dark: 0x211C18)
+    static let groceriesRaised = groceriesColor(light: 0xFFFDF7, dark: 0x2D2722)
+    static let groceriesOverlay = groceriesColor(light: 0xFFFFFF, dark: 0x48433E)
+    static let groceriesBorder = groceriesColor(light: 0xD7D1C3, dark: 0x48433E)
+    static let groceriesHairline = groceriesColor(light: 0xB4AB9A, dark: 0x44413D)
     static let groceriesControl = groceriesColor(light: 0x31261C, dark: 0x928D83)
-    static let groceriesText = groceriesColor(light: 0x1B1510, dark: 0xF5EEE0)
+    static let groceriesText = groceriesColor(light: 0x191613, dark: 0xF5EEE0)
     static let groceriesTextMuted = groceriesColor(light: 0x6B6259, dark: 0xB5ACA4)
     static let groceriesPrimary = groceriesColor(light: 0x2D6F4F, dark: 0x2D6F4F)
     static let groceriesPrimaryHover = groceriesColor(light: 0x2A674A, dark: 0x2A674A)

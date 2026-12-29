@@ -125,14 +125,14 @@ impl Theme {
     #[must_use]
     pub const fn dark() -> Self {
         Self {
-            bg: 0x001b_1510,
-            surface: 0x0024_1b14,
-            raised: 0x0031_261c,
-            surface_hover: 0x0031_261c,
-            surface_pressed: 0x001b_1510,
-            overlay: 0x004b_4238,
-            border: 0x004b_4238,
-            hairline: 0x0047_4039,
+            bg: 0x0019_1613,
+            surface: 0x0021_1c18,
+            raised: 0x002d_2722,
+            surface_hover: 0x002d_2722,
+            surface_pressed: 0x0019_1613,
+            overlay: 0x0048_433e,
+            border: 0x0048_433e,
+            hairline: 0x0044_413d,
             control: 0x0092_8d83,
             rule: 0x00d7_d1c3,
             text: 0x00f5_eee0,
@@ -146,8 +146,8 @@ impl Theme {
             accent: 0x00d3_162c,
             accent_text: 0x00f8_2b34,
             on_accent: 0x00f5_eee0,
-            button_bg: 0x0024_1b14,
-            button_hover: 0x0031_261c,
+            button_bg: 0x0021_1c18,
+            button_hover: 0x002d_2722,
             danger: 0x00f8_2b34,
             success: 0x007c_c7a1,
             warning: 0x00e3_b45e,
@@ -172,7 +172,7 @@ impl Theme {
             hairline: 0x00b4_ab9a,
             control: 0x0031_261c,
             rule: 0x0031_261c,
-            text: 0x001b_1510,
+            text: 0x0019_1613,
             text_muted: 0x006b_6259,
             disabled: 0x006b_6259,
             primary: 0x002d_6f4f,
@@ -306,14 +306,14 @@ mod tests {
     #[test]
     fn dark_palette_matches_design_system_table() {
         let theme = Theme::dark();
-        assert_eq!(theme.bg, 0x001b_1510);
-        assert_eq!(theme.surface, 0x0024_1b14);
-        assert_eq!(theme.raised, 0x0031_261c);
-        assert_eq!(theme.surface_hover, 0x0031_261c);
-        assert_eq!(theme.surface_pressed, 0x001b_1510);
-        assert_eq!(theme.overlay, 0x004b_4238);
-        assert_eq!(theme.border, 0x004b_4238);
-        assert_eq!(theme.hairline, 0x0047_4039);
+        assert_eq!(theme.bg, 0x0019_1613);
+        assert_eq!(theme.surface, 0x0021_1c18);
+        assert_eq!(theme.raised, 0x002d_2722);
+        assert_eq!(theme.surface_hover, 0x002d_2722);
+        assert_eq!(theme.surface_pressed, 0x0019_1613);
+        assert_eq!(theme.overlay, 0x0048_433e);
+        assert_eq!(theme.border, 0x0048_433e);
+        assert_eq!(theme.hairline, 0x0044_413d);
         assert_eq!(theme.control, 0x0092_8d83);
         assert_eq!(theme.rule, 0x00d7_d1c3);
         assert_eq!(theme.text, 0x00f5_eee0);
@@ -348,7 +348,7 @@ mod tests {
         assert_eq!(theme.hairline, 0x00b4_ab9a);
         assert_eq!(theme.control, 0x0031_261c);
         assert_eq!(theme.rule, 0x0031_261c);
-        assert_eq!(theme.text, 0x001b_1510);
+        assert_eq!(theme.text, 0x0019_1613);
         assert_eq!(theme.text_muted, 0x006b_6259);
         assert_eq!(theme.disabled, 0x006b_6259);
         assert_eq!(theme.primary, 0x002d_6f4f);

@@ -1077,7 +1077,7 @@ const INDEX_HTML: &str = r##"<!doctype html>
       function updateMeta() {
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) {
-          meta.setAttribute("content", currentTheme() === "light" ? "#efe5d0" : "#1b1510");
+          meta.setAttribute("content", currentTheme() === "light" ? "#efe5d0" : "#191613");
         }
       }
 
